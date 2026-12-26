@@ -112,13 +112,7 @@ def process_topic(spark: SparkSession, lake: Path, spec: TopicSpec, bronze: Data
 # ----------------------------------------------------------------------------------- incremental read
 
 def read_bronze(spark: SparkSession, lake: Path, checkpoint: int | None, latest: int) -> DataFrame:
-    """First run: the table as of `latest`. Later runs: only the inserts committed in (checkpoint, latest]."""
-    path = delta.table_path(lake, BRONZE)
-    if checkpoint is None:
-        return spark.read.format("delta").option("versionAsOf", latest).load(path)
-    return (spark.read.format("delta").option("readChangeFeed", "true")
-            .option("startingVersion", checkpoint + 1).option("endingVersion", latest)
-            .load(path).where("_change_type = 'insert'"))
+    return delta.read_increment(spark, lake, BRONZE, checkpoint, latest)
 
 
 def run(spark: SparkSession, lake: Path, topics: tuple[str, ...] = TOPICS) -> dict[str, dict[str, Any]]:

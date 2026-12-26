@@ -140,16 +140,98 @@ so nothing is lost and nothing masks anything else:
 
 ---
 
-## 2. Generic Gold: accumulating current state *(to be written with the code)*
+## 2. Generic Gold: the current state is a fold of history
 
-Outline:
-- Why "latest event wins" fails (the M0000100 table from Part 1) and why `COALESCE(new, existing)` is *almost* right.
-- **Presence-aware forward-fill**: window functions over the batch in event order, boxing each value in a struct so
-  `last(..., ignorenulls=True)` skips *absent* but keeps *explicit null*.
-- Why events in the **same batch** must all count (the "last row wins in a batch" bug).
-- Ordering key: broker sequence number versus event time, and why the watermark must key off event time.
-- Per-entity incremental runs and the same commit-aware checkpoint as Silver.
-- Demo: S0 + S1 + S2 — the table after each event.
+### The question Gold answers
+
+*"What do we know about this entity right now?"* With sparse deltas the answer is never "the latest row". It is, **per
+attribute, the value of the latest event that actually carried it.** Silver already tells us which events carried
+what (`changed_columns`), so Gold's job is a clean piece of arithmetic.
+
+### Three designs, one winner
+
+| Design | What goes wrong |
+|---|---|
+| **Latest row wins** | every field the newest event did not carry is lost — M0000100 ends with one field |
+| **Patch the Gold row with `COALESCE(new, existing)`** | several events in one batch collapse to the last one; an explicit null can never clear; an **older event arriving late overwrites newer data** |
+| **Fold the history of the touched keys** *(chosen)* | recompute cost grows with a key's history |
+
+We started with the second design in the real project and moved to the third after two bugs: a batch containing three
+events for one key kept only the last event's fields, and late events needed per-attribute ordering we did not have.
+(ADR-0005 in the repo.)
+
+### Architect's decision: Gold is a pure function of history
+
+For every key that has **new** Silver rows, Gold re-reads that key's **entire** Silver history, folds it, and replaces
+the Gold row. The consequence is the property worth designing for:
+
+> The result depends only on the events, never on the order they arrived in, on batch boundaries, or on how many times
+> the job ran.
+
+A test proves it: the same events delivered in one batch and in two batches **newest-first** produce identical Gold tables.
+
+### Engineer's technique: presence-aware forward-fill with a window
+
+For each attribute, carry forward the value of the last event whose `changed_columns` contains it:
+
+```python
+ordered = Window.partitionBy(*keys).orderBy("sequence_number", "event_ts", "event_id")
+so_far  = ordered.rowsBetween(Window.unboundedPreceding, Window.currentRow)
+
+carried = [
+    F.last(F.when(present(a), F.struct(F.col(a).alias("v"))), ignorenulls=True)
+     .over(so_far).getField("v").alias(a)
+    for a in attrs
+]
+```
+
+The detail that makes it correct is the **struct box**. Plain `F.last(col, ignorenulls=True)` skips every null, so an
+explicit `"buildingGroup": null` would be *ignored* and the old value would live on. Wrapping the value in a struct means:
+
+| Event says | Boxed value | `last(ignorenulls)` |
+|---|---|---|
+| attribute omitted | `NULL` struct | skipped — keep looking back |
+| attribute = `"T-445"` | `{v: "T-445"}` | taken |
+| attribute = `null` | `{v: NULL}` — a **non-null struct holding null** | taken — this is the clear |
+
+Then one `row_number()` over the newest-first window keeps a single row per key.
+
+### The story, event by event
+
+| After event | `name` | `building_group_code` | channel `00` plant |
+|---|---|---|---|
+| 1 `created` | Plasterboard 12.5 mm | T-445 | PL01 |
+| 2 `updated` (plant only) | Plasterboard 12.5 mm | T-445 | **PL02** |
+| 3 `updated` (`buildingGroup: null`) | Plasterboard 12.5 mm | **NULL** | PL02 |
+
+"Latest event wins" after event 3 leaves `{materialNumber, buildingGroup: null}`. The test suite asserts both results
+side by side.
+
+Children work the same way, keyed by parent plus child key: the full load's channel row (`onlineMarketable: true`,
+plant `PL01`) and a later delta row (plant `PL02` only) fold into **one** channel row with both facts — possible only
+because Silver already gave `0` and `"00"` the same key.
+
+### Incremental, but not by timestamp
+
+Gold finds the touched keys the same way Silver finds new Bronze rows: it stores the last **Silver table version** it
+processed and reads the inserts committed since (Change Data Feed), pinned to a version so the history read sees the
+same snapshot. Delete the checkpoint and the whole table is rebuilt to the identical result.
+
+On the demo data one run folds **22 Silver material events into 12 Gold rows**; the second run reads nothing:
+
+```
+gold_materials    silver_rows=22 keys=12
+gold_materials    silver_rows=0 skipped=True
+```
+
+### Trade-offs we accepted in Gold
+
+- **Work grows with the history of touched keys**, not only with the new rows. Fine for tens of events per key; a key
+  with thousands needs snapshot-plus-tail.
+- **No deletes.** Omitting something never removes it.
+- **Correctness leans on Silver's presence signal.** Rows without it fall back to "non-null counts as present".
+
+---
 
 ## 3. Assembly: joining topics that never arrive together *(to be written)*
 

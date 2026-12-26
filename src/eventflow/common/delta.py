@@ -27,6 +27,22 @@ def latest_version(spark: SparkSession, lake: Path, table: str) -> int:
     return int(DeltaTable.forPath(spark, table_path(lake, table)).history(1).select("version").first()[0])
 
 
+def read_increment(spark: SparkSession, lake: Path, table: str, checkpoint: int | None, latest: int) -> DataFrame:
+    """First run: the table as of `latest`. Later runs: only the inserts committed in (checkpoint, latest].
+
+    Only valid for insert-only tables (Bronze, Silver): updates and deletes would need other change types."""
+    path = table_path(lake, table)
+    if checkpoint is None:
+        return spark.read.format("delta").option("versionAsOf", latest).load(path)
+    return (spark.read.format("delta").option("readChangeFeed", "true")
+            .option("startingVersion", checkpoint + 1).option("endingVersion", latest)
+            .load(path).where("_change_type = 'insert'"))
+
+
+def read_at(spark: SparkSession, lake: Path, table: str, version: int) -> DataFrame:
+    return spark.read.format("delta").option("versionAsOf", version).load(table_path(lake, table))
+
+
 def insert_if_absent(spark: SparkSession, lake: Path, table: str, df: DataFrame, keys: list[str]) -> None:
     """MERGE ... WHEN NOT MATCHED INSERT: re-running the same input adds nothing."""
     from delta.tables import DeltaTable
