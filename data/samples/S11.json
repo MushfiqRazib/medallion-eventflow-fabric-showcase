@@ -1,0 +1,57 @@
+{
+  "scenario": "S11",
+  "title": "Offline then online",
+  "teaches": "deactivate and reactivation (Part 8)",
+  "events": [
+    {
+      "_note": "",
+      "id": "evt-0024",
+      "type": "material.created",
+      "source": "acme-erp",
+      "time": "2026-01-10T09:45:00Z",
+      "sequence": 1018,
+      "onlineMarketable": true,
+      "data": {
+        "materialNumber": "M0000111",
+        "materialType": "MAT",
+        "productKey": "P-10045",
+        "isActive": true,
+        "name": "Profile 60 mm",
+        "distributionChannels": [
+          {
+            "salesOrg": "1000",
+            "id": "00",
+            "onlineMarketable": true,
+            "deliveringPlantId": "PL01"
+          }
+        ]
+      }
+    },
+    {
+      "_note": "message-level flag false: offline",
+      "id": "evt-0030",
+      "type": "material.updated",
+      "source": "acme-erp",
+      "time": "2026-01-10T11:45:00Z",
+      "sequence": 1023,
+      "onlineMarketable": false,
+      "data": {
+        "materialNumber": "M0000111",
+        "name": "Profile 60 mm"
+      }
+    },
+    {
+      "_note": "back online",
+      "id": "evt-0032",
+      "type": "material.updated",
+      "source": "acme-erp",
+      "time": "2026-01-10T13:45:00Z",
+      "sequence": 1024,
+      "onlineMarketable": true,
+      "data": {
+        "materialNumber": "M0000111",
+        "name": "Profile 60 mm"
+      }
+    }
+  ]
+}

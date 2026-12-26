@@ -1,0 +1,174 @@
+{
+  "scenario": "S0",
+  "title": "Running story",
+  "teaches": "one material's life: created, sparse update, cleared field, translations",
+  "events": [
+    {
+      "_note": "",
+      "id": "evt-0001",
+      "type": "hierarchy.created",
+      "source": "acme-erp",
+      "time": "2026-01-10T07:49:48Z",
+      "sequence": 3001,
+      "data": {
+        "id": "H01-20-300",
+        "typeId": "H01",
+        "familyId": "H01-20",
+        "groupId": "H01-20-300"
+      }
+    },
+    {
+      "_note": "",
+      "id": "evt-0002",
+      "type": "hierarchy.created",
+      "source": "acme-erp",
+      "time": "2026-01-10T07:49:48Z",
+      "sequence": 3002,
+      "data": {
+        "id": "H01-20-310",
+        "typeId": "H01",
+        "familyId": "H01-20",
+        "groupId": "H01-20-310"
+      }
+    },
+    {
+      "_note": "",
+      "id": "evt-0003",
+      "type": "product.created",
+      "source": "acme-erp",
+      "time": "2026-01-10T07:55:12Z",
+      "sequence": 2001,
+      "data": {
+        "productKey": "P-10045",
+        "marketingHierarchyId": "H01-20-300",
+        "mainSalesOrg": "1000"
+      }
+    },
+    {
+      "_note": "",
+      "id": "evt-0004",
+      "type": "content.updated",
+      "source": "acme-erp",
+      "time": "2026-01-10T07:55:48Z",
+      "sequence": 4001,
+      "data": {
+        "id": "ProductName-P-10045",
+        "type": "Product Name",
+        "value": "P-10045",
+        "descriptions": [
+          {
+            "language": "EN",
+            "value": "Plasterboard"
+          },
+          {
+            "language": "DE",
+            "value": "Gipskarton"
+          }
+        ]
+      }
+    },
+    {
+      "_note": "",
+      "id": "evt-0005",
+      "type": "material.created",
+      "source": "acme-erp",
+      "time": "2026-01-10T08:00:00Z",
+      "sequence": 1001,
+      "data": {
+        "materialNumber": "M0000100",
+        "materialType": "MAT",
+        "productKey": "P-10045",
+        "isActive": true,
+        "name": "Plasterboard 12.5 mm",
+        "unitsOfMeasurement": [
+          {
+            "type": "base",
+            "unit": "PCE",
+            "weight": {
+              "value": 9.8,
+              "unit": "KGM"
+            }
+          },
+          {
+            "type": "alternative",
+            "unit": "PF",
+            "conversion": {
+              "numerator": 96,
+              "denominator": 1
+            }
+          }
+        ],
+        "distributionChannels": [
+          {
+            "salesOrg": "1000",
+            "id": 0,
+            "onlineMarketable": true,
+            "deliveringPlantId": "PL01"
+          },
+          {
+            "salesOrg": "1000",
+            "id": "03",
+            "onlineMarketable": false
+          }
+        ],
+        "buildingGroup": {
+          "type": "TUN",
+          "code": "T-445"
+        }
+      }
+    },
+    {
+      "_note": "",
+      "id": "evt-0006",
+      "type": "content.updated",
+      "source": "acme-erp",
+      "time": "2026-01-10T08:05:00Z",
+      "sequence": 4002,
+      "data": {
+        "id": "MaterialName-M0000100",
+        "type": "Material Name",
+        "value": "M0000100",
+        "descriptions": [
+          {
+            "language": "EN",
+            "value": "Plasterboard 12.5 mm"
+          },
+          {
+            "language": "DE",
+            "value": "Gipskarton 12,5 mm"
+          }
+        ]
+      }
+    },
+    {
+      "_note": "",
+      "id": "evt-0014",
+      "type": "material.updated",
+      "source": "acme-erp",
+      "time": "2026-01-10T09:00:00Z",
+      "sequence": 1008,
+      "data": {
+        "materialNumber": "M0000100",
+        "distributionChannels": [
+          {
+            "salesOrg": "1000",
+            "id": "00",
+            "deliveringPlantId": "PL02"
+          }
+        ]
+      }
+    },
+    {
+      "_note": "",
+      "id": "evt-0025",
+      "type": "material.updated",
+      "source": "acme-erp",
+      "time": "2026-01-10T10:00:00Z",
+      "sequence": 1019,
+      "data": {
+        "materialNumber": "M0000100",
+        "buildingGroup": null
+      }
+    }
+  ]
+}

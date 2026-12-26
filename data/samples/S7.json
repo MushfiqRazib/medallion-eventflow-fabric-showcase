@@ -1,0 +1,30 @@
+{
+  "scenario": "S7",
+  "title": "Out-of-scope material type",
+  "teaches": "scope gate (Part 7)",
+  "events": [
+    {
+      "_note": "",
+      "id": "evt-0020",
+      "type": "material.created",
+      "source": "acme-erp",
+      "time": "2026-01-10T09:25:00Z",
+      "sequence": 1014,
+      "data": {
+        "materialNumber": "M0000107",
+        "materialType": "PACK",
+        "productKey": "P-10045",
+        "isActive": true,
+        "name": "Transport pallet",
+        "distributionChannels": [
+          {
+            "salesOrg": "1000",
+            "id": "00",
+            "onlineMarketable": true,
+            "deliveringPlantId": "PL01"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "scenario": "S4",
+  "title": "Late-arriving file",
+  "teaches": "arrival cursor vs folder scan (Part 3)",
+  "events": [
+    {
+      "_note": "",
+      "id": "evt-0011",
+      "type": "material.created",
+      "source": "acme-erp",
+      "time": "2026-01-10T08:25:00Z",
+      "sequence": 1005,
+      "data": {
+        "materialNumber": "M0000104",
+        "materialType": "MAT",
+        "productKey": "P-10045",
+        "isActive": true,
+        "name": "Primer 10 l",
+        "distributionChannels": [
+          {
+            "salesOrg": "1000",
+            "id": "00",
+            "onlineMarketable": true,
+            "deliveringPlantId": "PL01"
+          }
+        ]
+      }
+    },
+    {
+      "_note": "arrives 4 h late but is filed in the folder of its event hour",
+      "id": "evt-0015",
+      "type": "material.updated",
+      "source": "acme-erp",
+      "time": "2026-01-10T09:05:00Z",
+      "sequence": 1009,
+      "data": {
+        "materialNumber": "M0000104",
+        "name": "Primer 10 l (deep penetration)"
+      }
+    }
+  ]
+}

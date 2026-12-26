@@ -1,0 +1,43 @@
+{
+  "scenario": "S6",
+  "title": "Material before product",
+  "teaches": "unresolved links, reconciliation (Parts 6, 9)",
+  "events": [
+    {
+      "_note": "",
+      "id": "evt-0019",
+      "type": "material.created",
+      "source": "acme-erp",
+      "time": "2026-01-10T09:20:00Z",
+      "sequence": 1013,
+      "data": {
+        "materialNumber": "M0000106",
+        "materialType": "MAT",
+        "productKey": "P-10099",
+        "isActive": true,
+        "name": "Tile adhesive",
+        "distributionChannels": [
+          {
+            "salesOrg": "2000",
+            "id": "00",
+            "onlineMarketable": true,
+            "deliveringPlantId": "PL01"
+          }
+        ]
+      }
+    },
+    {
+      "_note": "",
+      "id": "evt-0031",
+      "type": "product.created",
+      "source": "acme-erp",
+      "time": "2026-01-10T12:00:00Z",
+      "sequence": 2003,
+      "data": {
+        "productKey": "P-10099",
+        "marketingHierarchyId": "H01-20-300",
+        "mainSalesOrg": "2000"
+      }
+    }
+  ]
+}

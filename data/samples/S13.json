@@ -1,0 +1,56 @@
+{
+  "scenario": "S13",
+  "title": "Calculated attributes",
+  "teaches": "governed decimals (Part 7)",
+  "events": [
+    {
+      "_note": "96 pieces per pallet (0 decimals) and 9.6 packs per pallet (3 decimals)",
+      "id": "evt-0026",
+      "type": "material.created",
+      "source": "acme-erp",
+      "time": "2026-01-10T10:00:00Z",
+      "sequence": 1020,
+      "data": {
+        "materialNumber": "M0000113",
+        "materialType": "MAT",
+        "productKey": "P-10045",
+        "isActive": true,
+        "name": "Wall plaster 25 kg",
+        "unitsOfMeasurement": [
+          {
+            "type": "base",
+            "unit": "PCE",
+            "weight": {
+              "value": 9.8,
+              "unit": "KGM"
+            }
+          },
+          {
+            "type": "alternative",
+            "unit": "PF",
+            "conversion": {
+              "numerator": 96,
+              "denominator": 1
+            }
+          },
+          {
+            "type": "alternative",
+            "unit": "PK",
+            "conversion": {
+              "numerator": 10,
+              "denominator": 1
+            }
+          }
+        ],
+        "distributionChannels": [
+          {
+            "salesOrg": "1000",
+            "id": "00",
+            "onlineMarketable": true,
+            "deliveringPlantId": "PL01"
+          }
+        ]
+      }
+    }
+  ]
+}

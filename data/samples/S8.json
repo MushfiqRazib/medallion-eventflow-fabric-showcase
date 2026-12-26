@@ -1,0 +1,48 @@
+{
+  "scenario": "S8",
+  "title": "Channel id 0 then \"00\"",
+  "teaches": "key normalisation (Part 7)",
+  "events": [
+    {
+      "_note": "full load: channel id is the JSON integer 0",
+      "id": "evt-0021",
+      "type": "material.created",
+      "source": "acme-erp",
+      "time": "2026-01-10T09:30:00Z",
+      "sequence": 1015,
+      "data": {
+        "materialNumber": "M0000108",
+        "materialType": "MAT",
+        "productKey": "P-10045",
+        "isActive": true,
+        "name": "Silicone sealant",
+        "distributionChannels": [
+          {
+            "salesOrg": "1000",
+            "id": 0,
+            "onlineMarketable": true,
+            "deliveringPlantId": "PL01"
+          }
+        ]
+      }
+    },
+    {
+      "_note": "delta: the same channel id is the string \"00\"",
+      "id": "evt-0027",
+      "type": "material.updated",
+      "source": "acme-erp",
+      "time": "2026-01-10T10:30:00Z",
+      "sequence": 1021,
+      "data": {
+        "materialNumber": "M0000108",
+        "distributionChannels": [
+          {
+            "salesOrg": "1000",
+            "id": "00",
+            "deliveringPlantId": "PL02"
+          }
+        ]
+      }
+    }
+  ]
+}

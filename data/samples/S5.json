@@ -1,0 +1,21 @@
+{
+  "scenario": "S5",
+  "title": "Malformed events",
+  "teaches": "quarantine vs rejects (Parts 3-4)",
+  "events": [
+    {
+      "_note": "truncated payload",
+      "_raw": "{ this is not json"
+    },
+    {
+      "_note": "envelope without an id",
+      "type": "material.created",
+      "source": "acme-erp",
+      "time": "2026-01-10T09:16:00Z",
+      "sequence": 1012,
+      "data": {
+        "materialNumber": "M0000105"
+      }
+    }
+  ]
+}

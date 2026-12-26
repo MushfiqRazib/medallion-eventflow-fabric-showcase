@@ -1,0 +1,30 @@
+{
+  "scenario": "S3",
+  "title": "Duplicate delivery",
+  "teaches": "idempotent MERGE (Part 3)",
+  "events": [
+    {
+      "_note": "the broker redelivers the same message; each delivery lands as its own file",
+      "id": "evt-0010",
+      "type": "material.created",
+      "source": "acme-erp",
+      "time": "2026-01-10T08:20:00Z",
+      "sequence": 1004,
+      "data": {
+        "materialNumber": "M0000103",
+        "materialType": "MAT",
+        "productKey": "P-10045",
+        "isActive": true,
+        "name": "Screw 3.5x35",
+        "distributionChannels": [
+          {
+            "salesOrg": "1000",
+            "id": "00",
+            "onlineMarketable": true,
+            "deliveringPlantId": "PL01"
+          }
+        ]
+      }
+    }
+  ]
+}

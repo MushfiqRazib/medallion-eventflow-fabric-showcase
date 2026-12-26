@@ -1,0 +1,70 @@
+{
+  "scenario": "S1",
+  "title": "Sparse updates in one hour",
+  "teaches": "batch collapse and forward-fill (Part 5)",
+  "events": [
+    {
+      "_note": "",
+      "id": "evt-0007",
+      "type": "material.created",
+      "source": "acme-erp",
+      "time": "2026-01-10T08:10:00Z",
+      "sequence": 1002,
+      "data": {
+        "materialNumber": "M0000101",
+        "materialType": "MAT",
+        "productKey": "P-10045",
+        "isActive": true,
+        "name": "Joint filler 5 kg",
+        "unitsOfMeasurement": [
+          {
+            "type": "base",
+            "unit": "PCE",
+            "weight": {
+              "value": 9.8,
+              "unit": "KGM"
+            }
+          }
+        ],
+        "distributionChannels": [
+          {
+            "salesOrg": "1000",
+            "id": "00",
+            "onlineMarketable": true,
+            "deliveringPlantId": "PL01"
+          }
+        ]
+      }
+    },
+    {
+      "_note": "",
+      "id": "evt-0012",
+      "type": "material.updated",
+      "source": "acme-erp",
+      "time": "2026-01-10T08:30:00Z",
+      "sequence": 1006,
+      "data": {
+        "materialNumber": "M0000101",
+        "name": "Joint filler 5 kg (new recipe)"
+      }
+    },
+    {
+      "_note": "",
+      "id": "evt-0013",
+      "type": "material.updated",
+      "source": "acme-erp",
+      "time": "2026-01-10T08:50:00Z",
+      "sequence": 1007,
+      "data": {
+        "materialNumber": "M0000101",
+        "distributionChannels": [
+          {
+            "salesOrg": "1000",
+            "id": "00",
+            "deliveringPlantId": "PL03"
+          }
+        ]
+      }
+    }
+  ]
+}

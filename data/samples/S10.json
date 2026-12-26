@@ -1,0 +1,55 @@
+{
+  "scenario": "S10",
+  "title": "Product key changes",
+  "teaches": "move scenario (Part 8)",
+  "events": [
+    {
+      "_note": "",
+      "id": "evt-0023",
+      "type": "material.created",
+      "source": "acme-erp",
+      "time": "2026-01-10T09:40:00Z",
+      "sequence": 1017,
+      "data": {
+        "materialNumber": "M0000110",
+        "materialType": "MAT",
+        "productKey": "P-10045",
+        "isActive": true,
+        "name": "Insulation roll",
+        "distributionChannels": [
+          {
+            "salesOrg": "1000",
+            "id": "00",
+            "onlineMarketable": true,
+            "deliveringPlantId": "PL01"
+          }
+        ]
+      }
+    },
+    {
+      "_note": "",
+      "id": "evt-0028",
+      "type": "product.created",
+      "source": "acme-erp",
+      "time": "2026-01-10T11:30:00Z",
+      "sequence": 2002,
+      "data": {
+        "productKey": "P-10046",
+        "marketingHierarchyId": "H01-20-310",
+        "mainSalesOrg": "1000"
+      }
+    },
+    {
+      "_note": "",
+      "id": "evt-0029",
+      "type": "material.updated",
+      "source": "acme-erp",
+      "time": "2026-01-10T11:40:00Z",
+      "sequence": 1022,
+      "data": {
+        "materialNumber": "M0000110",
+        "productKey": "P-10046"
+      }
+    }
+  ]
+}

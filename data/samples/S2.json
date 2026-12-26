@@ -1,0 +1,46 @@
+{
+  "scenario": "S2",
+  "title": "Explicit null clear",
+  "teaches": "presence-aware fill (Parts 4-5)",
+  "events": [
+    {
+      "_note": "",
+      "id": "evt-0008",
+      "type": "material.created",
+      "source": "acme-erp",
+      "time": "2026-01-10T08:10:00Z",
+      "sequence": 1003,
+      "data": {
+        "materialNumber": "M0000102",
+        "materialType": "MAT",
+        "productKey": "P-10045",
+        "isActive": true,
+        "name": "Corner bead",
+        "distributionChannels": [
+          {
+            "salesOrg": "1000",
+            "id": "00",
+            "onlineMarketable": true,
+            "deliveringPlantId": "PL01"
+          }
+        ],
+        "buildingGroup": {
+          "type": "VILMA",
+          "code": "V-1"
+        }
+      }
+    },
+    {
+      "_note": "",
+      "id": "evt-0016",
+      "type": "material.updated",
+      "source": "acme-erp",
+      "time": "2026-01-10T09:10:00Z",
+      "sequence": 1010,
+      "data": {
+        "materialNumber": "M0000102",
+        "buildingGroup": null
+      }
+    }
+  ]
+}
