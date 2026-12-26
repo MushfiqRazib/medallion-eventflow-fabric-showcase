@@ -5,7 +5,7 @@
   "events": [
     {
       "_note": "96 pieces per pallet (0 decimals) and 9.6 packs per pallet (3 decimals)",
-      "id": "evt-0027",
+      "id": "evt-0030",
       "type": "material.created",
       "source": "acme-erp",
       "time": "2026-01-10T10:00:00Z",

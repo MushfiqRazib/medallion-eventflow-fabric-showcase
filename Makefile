@@ -26,13 +26,16 @@ test-fast:        ## tests that need no Spark
 test:             ## all tests (starts a local Spark session)
 	$(PY) -m pytest
 
-demo: clean landing ## land events, run Bronze, Silver and Gold twice (the second run must add nothing)
+demo: clean landing ## land events, seed reference data, run Bronze, Silver, Gold and assembly twice
+	$(PY) -m eventflow.reference.seed --lake lake/delta
 	$(PY) -m eventflow.bronze.loader --landing lake/landing --lake lake/delta
 	$(PY) -m eventflow.silver.engine --lake lake/delta
 	$(PY) -m eventflow.gold.engine --lake lake/delta
+	$(PY) -m eventflow.assembly.engine --lake lake/delta
 	$(PY) -m eventflow.bronze.loader --landing lake/landing --lake lake/delta
 	$(PY) -m eventflow.silver.engine --lake lake/delta
 	$(PY) -m eventflow.gold.engine --lake lake/delta
+	$(PY) -m eventflow.assembly.engine --lake lake/delta
 
 clean:
 	rm -rf lake spark-warehouse metastore_db derby.log

@@ -5,11 +5,11 @@
   "events": [
     {
       "_note": "",
-      "id": "evt-0009",
+      "id": "evt-0012",
       "type": "content.updated",
       "source": "acme-erp",
       "time": "2026-01-10T08:15:00Z",
-      "sequence": 4003,
+      "sequence": 4006,
       "data": {
         "id": "MaterialName-M0000101",
         "type": "Material Name",

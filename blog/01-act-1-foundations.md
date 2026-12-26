@@ -134,6 +134,20 @@ next to lineage columns that let you trace any downstream value back to the exac
 | `source_file_path`, `blob_last_modified` | lineage and arrival time |
 | `bronze_run_id`, `bronze_ingested_at` | which run wrote it, when |
 
+### Spark turning point 1 — read whole files, and let Spark say when they arrived
+
+```python
+raw = (spark.read.format("text").option("wholetext", True).load(paths)
+       .select(F.col("value").alias("raw"),
+               F.col("_metadata.file_path").alias("source_file_path"),
+               F.col("_metadata.file_modification_time").alias("blob_last_modified")))
+```
+
+One JSON document per file means `wholetext` (otherwise a pretty-printed payload becomes many rows). The first version
+listed files in Python and joined their timestamps back to the rows by path string; it broke on `file:/` versus
+`file:///` URIs. Spark's hidden **`_metadata`** column carries the file path and modification time per row, so the join —
+and the bug — disappeared. That modification time is the *arrival time* the cursor below relies on.
+
 ### Guarantee 1 — re-reading never duplicates
 
 Inserts are `MERGE … WHEN NOT MATCHED THEN INSERT`, keyed on `(topic, event_id)`:
@@ -153,6 +167,23 @@ materials  files= 26 inserted= 23 duplicates= 1 quarantined= 2
 materials  files=  0 inserted=  0 duplicates= 0 quarantined= 0
 ```
 
+**Spark turning point 2 — `MERGE` is not enough on its own.** An insert-only `MERGE` has no opinion about two *source*
+rows with the same id inside one batch: both are "not matched", both get inserted. So the batch is deduplicated first,
+with a window and a content hash:
+
+```python
+first  = Window.partitionBy("env.id").orderBy("source_file_path")
+ranked = good.withColumn("_rn", F.row_number().over(first))
+unique, extra = ranked.where("_rn = 1"), ranked.where("_rn > 1")          # first file wins
+
+winner = unique.select(F.col("env.id").alias("_id"), F.col("payload_sha256").alias("_sha"))
+conflict = (extra.join(winner, extra["env.id"] == winner["_id"])
+                 .where(F.col("payload_sha256") != F.col("_sha")))          # same id, different content
+```
+
+Identical copies are *duplicates* (counted, skipped). Copies that differ are *conflicts* (quarantined). The same check
+runs against what Bronze already holds, so a redelivery next week is recognised too.
+
 That `duplicates= 1` is scenario S3 — the broker redelivered a message. Same id, same payload hash: skipped, counted,
 not stored twice.
 
@@ -162,6 +193,17 @@ Two other files in that run were **quarantined**: one truncated JSON, one envelo
 `bronze_quarantine` with a reason (`MALFORMED_JSON`, `MISSING_EVENT_ID`). A third reason, `EVENT_ID_CONFLICT`, is the
 interesting one: *same event id, different content*. Bronze keeps the first, quarantines the second and lets a human
 decide — it never overwrites history.
+
+**Spark turning point 3 — a corrupt document is not a `NULL` struct.** Our first test expected `MALFORMED_JSON` for a
+truncated file and got `MISSING_EVENT_ID`. In `PERMISSIVE` mode `from_json` returns a struct **of nulls**, not a null
+struct, so "is the struct null?" never fires. Ask Spark to keep the raw text of anything it could not parse:
+
+```python
+env = F.from_json("raw", ENVELOPE_SCHEMA,
+                  {"mode": "PERMISSIVE", "columnNameOfCorruptRecord": "_corrupt"})   # schema has a `_corrupt STRING`
+reason = (F.when(F.col("env._corrupt").isNotNull(), "MALFORMED_JSON")
+           .when(F.col("env.id").isNull(), "MISSING_EVENT_ID"))
+```
 
 ### Guarantee 3 — late files are found
 
@@ -190,6 +232,16 @@ Two details that cost real time to learn:
 - **Store the cursor as epoch microseconds in a `long`, not as a timestamp.** Collecting a Spark timestamp back into
   Python quietly applies the machine's local time zone. An integer cannot be misread.
 
+### Two Spark settings that matter on small hourly batches
+
+```python
+SparkSession.builder.config("spark.sql.shuffle.partitions", "4")                  # default 200: pure overhead for MBs of data
+    .config("spark.databricks.delta.properties.defaults.enableChangeDataFeed", "true")   # every new table can be read by commit
+```
+
+Hourly batches are tiny; the default 200 shuffle partitions would make every join and window a swarm of near-empty tasks.
+And enabling Change Data Feed *by default* means Bronze needs no special handling for Part 2's incremental reads.
+
 ### What Bronze deliberately does not do
 
 It does not parse business fields, filter, deduplicate *meaning*, or merge events. That is Silver's job — and the
@@ -209,7 +261,7 @@ reason Bronze can be trusted as the source of truth for replay.
 
 ```bash
 git checkout act-1-foundations
-make setup && make demo            # lands 33 events as 34 files, then loads Bronze and Silver twice
+make setup && make demo            # lands 36 events as 37 files, then runs every layer twice
 cat data/samples/S0.json           # the material's life above, as events
 ```
 

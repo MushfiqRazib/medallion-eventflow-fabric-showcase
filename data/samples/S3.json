@@ -5,7 +5,7 @@
   "events": [
     {
       "_note": "the broker redelivers the same message; each delivery lands as its own file",
-      "id": "evt-0010",
+      "id": "evt-0013",
       "type": "material.created",
       "source": "acme-erp",
       "time": "2026-01-10T08:20:00Z",

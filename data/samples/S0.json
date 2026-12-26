@@ -63,6 +63,10 @@
           {
             "language": "DE",
             "value": "Gipskarton"
+          },
+          {
+            "language": "FR",
+            "value": "Plaque de plâtre"
           }
         ]
       }
@@ -70,6 +74,75 @@
     {
       "_note": "",
       "id": "evt-0005",
+      "type": "content.updated",
+      "source": "acme-erp",
+      "time": "2026-01-10T07:56:24Z",
+      "sequence": 4002,
+      "data": {
+        "id": "HierarchyType-H01",
+        "type": "Hierarchy Type",
+        "value": "H01",
+        "descriptions": [
+          {
+            "language": "EN",
+            "value": "Boards"
+          },
+          {
+            "language": "DE",
+            "value": "Platten"
+          }
+        ]
+      }
+    },
+    {
+      "_note": "",
+      "id": "evt-0006",
+      "type": "content.updated",
+      "source": "acme-erp",
+      "time": "2026-01-10T07:56:24Z",
+      "sequence": 4003,
+      "data": {
+        "id": "HierarchyFamily-H01-20",
+        "type": "Hierarchy Family",
+        "value": "H01-20",
+        "descriptions": [
+          {
+            "language": "EN",
+            "value": "Plasterboard"
+          },
+          {
+            "language": "DE",
+            "value": "Gipskarton"
+          }
+        ]
+      }
+    },
+    {
+      "_note": "",
+      "id": "evt-0007",
+      "type": "content.updated",
+      "source": "acme-erp",
+      "time": "2026-01-10T07:56:24Z",
+      "sequence": 4004,
+      "data": {
+        "id": "HierarchyGroup-H01-20-300",
+        "type": "Hierarchy Group",
+        "value": "H01-20-300",
+        "descriptions": [
+          {
+            "language": "EN",
+            "value": "Standard boards"
+          },
+          {
+            "language": "DE",
+            "value": "Standardplatten"
+          }
+        ]
+      }
+    },
+    {
+      "_note": "",
+      "id": "evt-0008",
       "type": "material.created",
       "source": "acme-erp",
       "time": "2026-01-10T08:00:00Z",
@@ -119,11 +192,11 @@
     },
     {
       "_note": "",
-      "id": "evt-0006",
+      "id": "evt-0009",
       "type": "content.updated",
       "source": "acme-erp",
       "time": "2026-01-10T08:05:00Z",
-      "sequence": 4002,
+      "sequence": 4005,
       "data": {
         "id": "MaterialName-M0000100",
         "type": "Material Name",
@@ -136,13 +209,17 @@
           {
             "language": "DE",
             "value": "Gipskarton 12,5 mm"
+          },
+          {
+            "language": "FR",
+            "value": "Plaque de plâtre 12,5 mm"
           }
         ]
       }
     },
     {
       "_note": "",
-      "id": "evt-0014",
+      "id": "evt-0017",
       "type": "material.updated",
       "source": "acme-erp",
       "time": "2026-01-10T09:00:00Z",
@@ -160,7 +237,7 @@
     },
     {
       "_note": "",
-      "id": "evt-0026",
+      "id": "evt-0029",
       "type": "material.updated",
       "source": "acme-erp",
       "time": "2026-01-10T10:00:00Z",

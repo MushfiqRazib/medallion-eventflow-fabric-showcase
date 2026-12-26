@@ -19,6 +19,9 @@ def get_spark(app_name: str = "eventflow", shuffle_partitions: int = 4) -> Spark
         .config("spark.sql.session.timeZone", "UTC")
         .config("spark.sql.shuffle.partitions", str(shuffle_partitions))   # tiny data: 200 partitions is pure overhead
         .config("spark.ui.enabled", "false")
+        .config("spark.driver.memory", os.environ.get("EVENTFLOW_DRIVER_MEMORY", "3g"))   # default 1g: a long test session runs out
+        .config("spark.ui.retainedJobs", "50").config("spark.ui.retainedStages", "50")   # the status store keeps 1000 of each
+        .config("spark.sql.ui.retainedExecutions", "20")
         .config("spark.databricks.delta.properties.defaults.enableChangeDataFeed", "true")   # Silver reads Bronze by commit
         .config("spark.driver.host", "127.0.0.1")
     )

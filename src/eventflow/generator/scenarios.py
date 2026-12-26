@@ -112,7 +112,13 @@ def s0_story() -> list[Event]:
         hierarchy("H01-20-300", s, at(-0.17)),
         hierarchy("H01-20-310", s, at(-0.17)),
         product("P-10045", s, "created", at(-0.08), "H01-20-300"),
-        content("ProductName-P-10045", "Product Name", "P-10045", s, at(-0.07), {"EN": "Plasterboard", "DE": "Gipskarton"}),
+        content("ProductName-P-10045", "Product Name", "P-10045", s, at(-0.07),
+                {"EN": "Plasterboard", "DE": "Gipskarton", "FR": "Plaque de plâtre"}),
+        content("HierarchyType-H01", "Hierarchy Type", "H01", s, at(-0.06), {"EN": "Boards", "DE": "Platten"}),
+        content("HierarchyFamily-H01-20", "Hierarchy Family", "H01-20", s, at(-0.06),
+                {"EN": "Plasterboard", "DE": "Gipskarton"}),
+        content("HierarchyGroup-H01-20-300", "Hierarchy Group", "H01-20-300", s, at(-0.06),
+                {"EN": "Standard boards", "DE": "Standardplatten"}),
         material("M0000100", s, "created", at(0), {
             "materialType": "MAT", "productKey": "P-10045", "isActive": True,
             "name": "Plasterboard 12.5 mm",
@@ -121,7 +127,7 @@ def s0_story() -> list[Event]:
             "buildingGroup": {"type": "TUN", "code": "T-445"},
         }),
         content("MaterialName-M0000100", "Material Name", "M0000100", s, at(0, 5),
-               {"EN": "Plasterboard 12.5 mm", "DE": "Gipskarton 12,5 mm"}),
+               {"EN": "Plasterboard 12.5 mm", "DE": "Gipskarton 12,5 mm", "FR": "Plaque de plâtre 12,5 mm"}),
         material("M0000100", s, "updated", at(1), {"distributionChannels": [channel("1000", "00", plant="PL02")]}),
         material("M0000100", s, "updated", at(2), {"buildingGroup": None}),
     ]

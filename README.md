@@ -24,7 +24,7 @@ flowchart LR
 | **Bronze** (arrival cursor, idempotent MERGE, quarantine) | `src/eventflow/bronze` | **done, tested** | 1 |
 | **Silver** (config-driven, presence signal, Change Data Feed increments, rejects) | `src/eventflow/silver` | **done, tested** | 2 |
 | **Generic Gold** (fold of Silver history, presence-aware forward-fill) | `src/eventflow/gold` | **done, tested** | 2 |
-| Assembly (joins, translations) | — | planned | 2 |
+| **Assembly** (joins, unresolved-link ledger, translations from versioned reference data) | `src/eventflow/assembly`, `src/eventflow/reference` | **done, tested** | 2 |
 | Data product, full vs delta | — | planned | 3 |
 | Reliability, testing, infra, go-live | — | planned | 4 |
 
@@ -38,9 +38,11 @@ pip install -e ".[spark,dev]"
 
 python -m eventflow.generator.make_events --samples data/samples   # readable scenario documents
 python -m eventflow.generator.make_events --landing lake/landing   # write the "blob" landing zone
+python -m eventflow.reference.seed --lake lake/delta                # governed language mappings
 python -m eventflow.bronze.loader --landing lake/landing --lake lake/delta
 python -m eventflow.silver.engine --lake lake/delta
 python -m eventflow.gold.engine --lake lake/delta
+python -m eventflow.assembly.engine --lake lake/delta
 ```
 
 Or with `make`: `make setup`, `make test-fast` (no Spark), `make test`, `make demo`.
@@ -55,6 +57,8 @@ products   files=  3 inserted=  3 duplicates= 0 quarantined= 0
 materials  bronze_rows=23 rejects=1 silver_materials=22 silver_materials_channels=16 silver_materials_uoms=6
 ...
 gold_materials                   silver_rows=22 keys=12     # 22 events fold into 12 current-state rows
+...
+assembled materials=12 open_unresolved_links=0
 ...
 materials  files=  0 inserted=  0 duplicates= 0 quarantined= 0
 materials  bronze_rows=0 skipped=True

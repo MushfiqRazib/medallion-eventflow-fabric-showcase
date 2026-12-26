@@ -4,7 +4,7 @@
 *Silver that remembers what each event carried, Generic Gold that accumulates sparse deltas, and joining four topics that never arrive together.*
 
 > Fictional data throughout. Code: `github.com/<you>/medallion-eventflow-showcase` · tag `act-2-modeling-the-truth`.
-> **Status of this draft:** section 1 (Silver) is complete and backed by tests; sections 2–3 are outlined and get written as the code lands.
+> **Status of this draft:** all three sections are written and backed by tests; diagrams still to export.
 
 **The series:** 1 Foundations · **2 Modeling the truth** · 3 Serving a consumer · 4 Running it for real.
 
@@ -85,6 +85,18 @@ Every Silver row gets `changed_columns`. For the three events of M0000100:
 Event 2 and event 3 both leave header values NULL, but only event 3 *means* it. Part 2's Gold layer relies on exactly
 this column. (ADR-0004.)
 
+**Spark turning point — ask Spark what JSON actually does.** Before trusting `map<string,string>`, we ran a 10-line
+experiment on a nasty payload. What matters:
+
+| In the JSON | In the map | Consequence |
+|---|---|---|
+| `"buildingGroup": null` | key **present**, value `NULL` | presence is exact |
+| `"id": 0` (integer) | `"0"` | numbers arrive as strings: cast and normalise yourself |
+| `"id": "00"` | `"00"` | same type as above, different text |
+| `"weight": {"value": 9.8, "unit": "KGM"}` | the **JSON text** `{"value":9.8,...}` | read it with `get_json_object(v, '$.value')` |
+
+That table is why one generic engine can parse every topic without a typed schema per topic.
+
 ### Engineer's technique 2: canonical keys at parse time
 
 The full load sends a channel id as the JSON **integer** `0`; deltas send the string `"00"`. Left alone, Gold would hold
@@ -98,7 +110,26 @@ def pad2(c): return F.lpad(c, 2, "0")        # 0 -> "00", "03" -> "03", "10" -> 
 A test feeds both forms and asserts a single canonical value. Rule of thumb: *normalise keys at the first typed layer,
 never in a consumer.*
 
-### Engineer's technique 3: commit-aware incremental reads (Delta Change Data Feed)
+### Engineer's technique 3: children are the same trick, one level down
+
+A material carries arrays — distribution channels, units of measure. Each element is again a `map<string,string>`, so the
+spec-driven value builder and the presence signal work unchanged:
+
+```python
+def _value(col, m):                                   # m = the map for an event (header) or an array element (child)
+    v = m[col.key]
+    if col.path:               v = F.get_json_object(v, col.path)        # nested value, e.g. "$.type"
+    if col.dtype != "string":  v = v.cast(col.dtype)
+    return col.transform(v) if col.transform else v                       # e.g. pad2 for channel ids
+
+arr  = F.from_json(F.get_json_object("payload", "$.data.distributionChannels"), "array<map<string,string>>")
+rows = base.select(*LINEAGE, bk, F.explode(arr).alias("_e"))              # one row per channel
+```
+
+A channel delta that carries only a plant id gets `changed_columns = [sales_org, channel_id, delivering_plant_id]` — the
+channel's `onlineMarketable` is *omitted*, not cleared. Gold will rely on that.
+
+### Engineer's technique 4: commit-aware incremental reads (Delta Change Data Feed)
 
 How does Silver know what is new in Bronze? The tempting answer is `event_ts > last_ts`, and it is wrong: a file whose
 event time is 09:05 can reach Bronze at 13:05 and the filter has long moved past it.
@@ -217,6 +248,20 @@ Gold finds the touched keys the same way Silver finds new Bronze rows: it stores
 processed and reads the inserts committed since (Change Data Feed), pinned to a version so the history read sees the
 same snapshot. Delete the checkpoint and the whole table is rebuilt to the identical result.
 
+The whole run is five lines of Spark:
+
+```python
+touched = increment.select(*keys).distinct().cache()                       # keys with new Silver rows
+history = (silver_at(version)                                             # pinned: one consistent snapshot
+           .join(F.broadcast(touched), list(keys)))                       # whole history, touched keys only
+current = fold(history, keys, attrs)
+(DeltaTable.forPath(spark, gold_path).alias("t").merge(current.alias("s"), cond)
+    .whenMatchedUpdateAll().whenNotMatchedInsertAll().execute())          # replace by key, idempotent
+```
+
+Two details earn their keep. The **broadcast join** against the (small) set of touched keys prunes the history read to
+exactly those keys. And **pinning the Silver version** means the history we fold cannot grow halfway through the run.
+
 On the demo data one run folds **22 Silver material events into 12 Gold rows**; the second run reads nothing:
 
 ```
@@ -233,21 +278,129 @@ gold_materials    silver_rows=0 skipped=True
 
 ---
 
-## 3. Assembly: joining topics that never arrive together *(to be written)*
+## 3. Assembly: joining topics that never arrive together
 
-Outline:
-- Eventual consistency instead of distributed transactions; joins on business keys only.
-- The key chain material → product → hierarchy; an `unresolved_links` table instead of silent NULLs.
-- Translations as governed reference data: canonical language codes, root → dialect broadcast, explicit beats broadcast,
-  deterministic winner among translations, unmapped languages dropped.
-- Demo: S6 (material before product), S12 (unmapped language).
+### The problem
+
+Materials, products, hierarchy and translations come from four topics with **no shared transaction**. A material can
+arrive hours before the product it points to. We have two ways to be wrong: pretend the join always succeeds (silent
+`NULL`s), or fail the run (one late product blocks everything).
+
+### Architect's decision: eventual consistency, made visible
+
+Join on **business keys only** against whatever Generic Gold holds *right now*, and write every link that does not resolve
+into a ledger. Nothing is guessed, nothing blocks, and the next run resolves it automatically.
+
+```python
+mat = mat.join(product, mat["product_key"] == product["_k"], "left")        # material -> product
+mat = mat.join(hierarchy, mat["_hid"] == hierarchy["_k"], "left")           # product  -> hierarchy
+```
+
+Children (channels, units) become **sorted arrays** of structs, so the output is repeatable run to run:
+
+```python
+df.groupBy("material_number").agg(
+    F.sort_array(F.collect_list(F.struct(*sort_keys_first, *other_cols))).alias("channels"))
+```
+
+`collect_list` has no ordering guarantee; putting the key columns first in the struct makes `sort_array` order by them.
+
+### The unresolved-link ledger, in one `MERGE`
+
+```python
+(DeltaTable.forPath(spark, ledger).alias("t")
+   .merge(unresolved_now.alias("s"), "t.material_number = s.material_number AND t.link_type = s.link_type")
+   .whenMatchedUpdate(set={"unresolved_key": "s.unresolved_key", "last_seen_at": "current_timestamp()", "resolved_at": "NULL"})
+   .whenNotMatchedInsert(values={...})
+   .whenNotMatchedBySourceUpdate(condition="t.resolved_at IS NULL", set={"resolved_at": "current_timestamp()"})
+   .execute())
+```
+
+Three behaviours from one statement: a link seen now is **opened or re-opened**; a link seen before and **not** in the
+current set (`NOT MATCHED BY SOURCE`) is **closed** with a timestamp; nothing is ever deleted. The test walks it:
+material `M0000106` arrives pointing at product `P-10099` → one open link; the product arrives four hours later → the link
+closes and the assembled row now carries the product and its hierarchy.
+
+### Translations are governed data, not code
+
+Language rules change for business reasons, so they live in **versioned reference tables**, loaded idempotently from CSV
+and selected by name: `mapping_version`, `is_active`, never edited in place. The rules themselves, each a few lines of Spark:
+
+**1. Canonical locale, one winner, unknown languages dropped.** Two SAP codes can map to one locale (`EN` and `GB` both
+become `eng_GLO`), and a code with no mapping must not leak downstream:
+
+```python
+joined = desc.join(F.broadcast(code_map), desc["language"] == code_map["sap_code"], "inner")   # unmapped codes vanish here
+newest = Window.partitionBy("content_id", "epim_locale").orderBy(F.col("sequence_number").desc(), F.col("event_id").desc())
+winner = joined.withColumn("_rn", F.row_number().over(newest)).where("_rn = 1")
+```
+
+**2. Broadcast root to dialect — explicit always wins.** `deu_DEU` is copied to `deu_AUT` and `deu_CHE`, unless the source
+sent `deu_AUT` itself. A priority column and one window settle every conflict:
+
+```python
+copies = explicit.join(F.broadcast(bmap), explicit["lang"] == bmap["root_locale"]) \
+                 .select("content_id", F.col("target_locale").alias("lang"), "value").withColumn("priority", F.lit(1))
+both   = explicit.withColumn("priority", F.lit(0)).unionByName(copies)
+best   = Window.partitionBy("content_id", "lang").orderBy("priority")
+result = both.withColumn("_rn", F.row_number().over(best)).where("_rn = 1")
+```
+
+**3. Not everything is broadcast.** Material names are; product and hierarchy names are **not**, and only `eng_GLO` and
+`deu_DEU` pass. The source sends those two and nothing else, so a broadcast would invent values it never sent. Showing it on
+the demo data: the product name arrives in EN, DE and FR; the output keeps EN and DE.
+
+### The performance turning point: build the lookups once
+
+The first implementation called a `content_lookup(type)` function for every join. Each call re-read the content tables
+and the reference tables — dozens of Delta scans for one assembly. The fix is to resolve *all* content types in one pass,
+cache the result, and let every join filter it:
+
+```python
+lookups = hdr.join(arrays, "content_id", "left").select("content_type", "content_value", "translations").cache()
+lookups.write.format("noop").mode("overwrite").save()          # materialise the cache with exactly one pass
+
+def weave(df, lookups, content_type, join_key, out_col):
+    lk = (lookups.where(F.col("content_type") == content_type)                 # a fresh projection per call = new column ids,
+                 .select(F.col("content_value").alias("_jk"), F.col("translations").alias(out_col)))   # so one frame joins many times
+    return df.join(lk, join_key == lk["_jk"], "left").drop("_jk")
+```
+
+Two small but real lessons: the `noop` format forces evaluation **without writing anything**, which is the cheapest way to
+fill a cache; and the cache must live until the *write* has run, because a Spark plan is lazy — unpersisting it inside the
+function that builds the plan frees it before it is ever used.
+
+### Hierarchy names are joined by prefix
+
+Hierarchy content is keyed by a *prefix* of the product's hierarchy id: `H01`, `H01-20`, `H01-20-300` are the type,
+family and group names. No hierarchy-table join is needed:
+
+```python
+segments = F.split(F.col("_hid"), "-")
+for content_type, depth, out in (("Hierarchy Type", 1, ...), ("Hierarchy Family", 2, ...), ("Hierarchy Group", 3, ...)):
+    mat = weave(mat, lookups, content_type, F.concat_ws("-", F.slice(segments, 1, depth)), out)
+```
+
+### One evaluation, one write
+
+The assembled table is rebuilt in full every run — one plan, one `overwrite`. It is small compared with the history it
+summarises, and a full rebuild makes the table a pure function of Gold: no drift to repair.
+
+### Trade-offs we accepted in assembly
+
+- **A full rebuild every run.** Simple and always right; it stops being free when the material count is in the millions.
+- **Eventual consistency is visible, not solved.** A material with an unresolved product is emitted without it until the
+  product arrives (the next layer decides whether that is sendable).
+- **Reference data is a dependency.** A missing mapping version means no translations, so the run should fail loudly
+  rather than assemble empty names.
+
+---
 
 ## See it work
 
 ```bash
 git checkout act-2-modeling-the-truth
-make setup && make demo
-python -m eventflow.silver.engine --lake lake/delta
+make setup && make demo          # Bronze, Silver, Gold and assembly, twice
 ```
 
 ## Next

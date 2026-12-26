@@ -43,6 +43,17 @@ def read_at(spark: SparkSession, lake: Path, table: str, version: int) -> DataFr
     return spark.read.format("delta").option("versionAsOf", version).load(table_path(lake, table))
 
 
+def upsert(spark: SparkSession, lake: Path, table: str, df: DataFrame, keys: list[str]) -> None:
+    """MERGE that replaces the row with the same key and inserts new ones (null-safe key match)."""
+    from delta.tables import DeltaTable
+
+    if not exists(spark, lake, table):
+        df.limit(0).write.format("delta").save(table_path(lake, table))
+    cond = " AND ".join(f"t.`{k}` <=> s.`{k}`" for k in keys)
+    (DeltaTable.forPath(spark, table_path(lake, table)).alias("t")
+     .merge(df.alias("s"), cond).whenMatchedUpdateAll().whenNotMatchedInsertAll().execute())
+
+
 def insert_if_absent(spark: SparkSession, lake: Path, table: str, df: DataFrame, keys: list[str]) -> None:
     """MERGE ... WHEN NOT MATCHED INSERT: re-running the same input adds nothing."""
     from delta.tables import DeltaTable
