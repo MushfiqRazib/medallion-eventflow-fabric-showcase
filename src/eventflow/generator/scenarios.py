@@ -178,6 +178,8 @@ def s5_malformed() -> list[Event]:
               note="truncated payload"),
         Event("materials", "M0000105", "material.created", at(1, 16), {"materialNumber": "M0000105"}, s,
               omit_id=True, note="envelope without an id"),
+        Event("materials", "NOKEY", "material.created", at(1, 17), {"name": "Item without a key"}, s,
+              note="valid envelope, but the data has no material number: Bronze keeps it, Silver rejects it"),
     ]
 
 

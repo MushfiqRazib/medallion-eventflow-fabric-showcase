@@ -1,0 +1,15 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "python",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "SERVICEBUS_CONNECTION": "<service-bus-connection-string>",
+    "SB_TOPIC_MATERIALS": "materials", "SB_SUB_MATERIALS": "eventflow",
+    "SB_TOPIC_PRODUCTS": "products", "SB_SUB_PRODUCTS": "eventflow",
+    "SB_TOPIC_HIERARCHY": "hierarchy", "SB_SUB_HIERARCHY": "eventflow",
+    "SB_TOPIC_CONTENT": "content", "SB_SUB_CONTENT": "eventflow",
+    "STORAGE_CONNECTION": "UseDevelopmentStorage=true",
+    "RAW_CONTAINER": "raw",
+    "ENVIRONMENT": "dev"
+  }
+}

@@ -5,11 +5,11 @@
   "events": [
     {
       "_note": "",
-      "id": "evt-0024",
+      "id": "evt-0025",
       "type": "material.created",
       "source": "acme-erp",
       "time": "2026-01-10T09:45:00Z",
-      "sequence": 1018,
+      "sequence": 1019,
       "onlineMarketable": true,
       "data": {
         "materialNumber": "M0000111",
@@ -29,11 +29,11 @@
     },
     {
       "_note": "message-level flag false: offline",
-      "id": "evt-0030",
+      "id": "evt-0031",
       "type": "material.updated",
       "source": "acme-erp",
       "time": "2026-01-10T11:45:00Z",
-      "sequence": 1023,
+      "sequence": 1024,
       "onlineMarketable": false,
       "data": {
         "materialNumber": "M0000111",
@@ -42,11 +42,11 @@
     },
     {
       "_note": "back online",
-      "id": "evt-0032",
+      "id": "evt-0033",
       "type": "material.updated",
       "source": "acme-erp",
       "time": "2026-01-10T13:45:00Z",
-      "sequence": 1024,
+      "sequence": 1025,
       "onlineMarketable": true,
       "data": {
         "materialNumber": "M0000111",

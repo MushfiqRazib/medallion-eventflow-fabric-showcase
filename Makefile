@@ -26,9 +26,11 @@ test-fast:        ## tests that need no Spark
 test:             ## all tests (starts a local Spark session)
 	$(PY) -m pytest
 
-demo: clean landing ## land events, then run Bronze twice (the second run must insert nothing)
+demo: clean landing ## land events, run Bronze and Silver twice (the second run must add nothing)
 	$(PY) -m eventflow.bronze.loader --landing lake/landing --lake lake/delta
+	$(PY) -m eventflow.silver.engine --lake lake/delta
 	$(PY) -m eventflow.bronze.loader --landing lake/landing --lake lake/delta
+	$(PY) -m eventflow.silver.engine --lake lake/delta
 
 clean:
 	rm -rf lake spark-warehouse metastore_db derby.log

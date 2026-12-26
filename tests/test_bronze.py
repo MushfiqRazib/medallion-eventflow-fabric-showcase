@@ -2,6 +2,8 @@ from datetime import timedelta
 
 import pytest
 
+from helpers import clock_at, table
+
 pytest.importorskip("pyspark")
 pytest.importorskip("delta")
 
@@ -10,25 +12,6 @@ from eventflow.generator.make_events import write_landing
 from eventflow.generator.scenarios import T0, build
 
 pytestmark = pytest.mark.spark
-
-
-@pytest.fixture(scope="session")
-def spark():
-    from eventflow.common.spark import get_spark
-
-    session = get_spark("eventflow-tests")
-    session.sparkContext.setLogLevel("ERROR")
-    yield session
-    session.stop()
-
-
-def clock_at(hours: float):
-    """A simulated 'now', `hours` after the scenario start (08:00)."""
-    return lambda: int((T0 + timedelta(hours=hours)).timestamp() * 1_000_000)
-
-
-def table(spark, lake, name):
-    return spark.read.format("delta").load(str((lake / name).resolve()))
 
 
 def test_first_run_loads_every_valid_event_and_quarantines_the_broken_ones(spark, tmp_path):

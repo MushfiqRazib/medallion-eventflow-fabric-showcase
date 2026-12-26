@@ -5,11 +5,11 @@
   "events": [
     {
       "_note": "full load: channel id is the JSON integer 0",
-      "id": "evt-0021",
+      "id": "evt-0022",
       "type": "material.created",
       "source": "acme-erp",
       "time": "2026-01-10T09:30:00Z",
-      "sequence": 1015,
+      "sequence": 1016,
       "data": {
         "materialNumber": "M0000108",
         "materialType": "MAT",
@@ -28,11 +28,11 @@
     },
     {
       "_note": "delta: the same channel id is the string \"00\"",
-      "id": "evt-0027",
+      "id": "evt-0028",
       "type": "material.updated",
       "source": "acme-erp",
       "time": "2026-01-10T10:30:00Z",
-      "sequence": 1021,
+      "sequence": 1022,
       "data": {
         "materialNumber": "M0000108",
         "distributionChannels": [

@@ -92,7 +92,7 @@ The function's whole job is `message in → file out`. What makes that safe is t
 
 ```
 materials/2026/01/10/08/M0000100_20260110T080000000000Z_seq1001_evt-0005.json
-└topic┘ └─ folder: hour written ─┘ └business key┘ └── event time ──┘ └seq┘ └event id┘
+└topic┘ └─ folder: hour enqueued ─┘ └business key┘ └── event time ──┘ └seq┘ └event id┘
 ```
 
 Three properties are baked in:
@@ -103,8 +103,21 @@ Three properties are baked in:
   delivery is stored as `…_d2.json` rather than silently overwriting. Deduplication is **Bronze's** job, not the
   function's — the function never decides what is a duplicate.
 
-And one property you must *not* rely on: **the folder date.** It records when the file was written, not when it
-became visible. That distinction is the whole next section.
+And one property you must *not* rely on: **the folder date.** It records the hour the broker *enqueued* the message,
+not when the file became visible — a backlog or a retry can make the file arrive hours later. That distinction is the
+whole of the Bronze section below.
+
+### What the function does when things go wrong
+
+| Situation | Behaviour | Why |
+|---|---|---|
+| Payload is not valid JSON | **still written**, key falls back to the message id | dropping it would hide the problem; Bronze quarantines it with a reason |
+| Storage write fails | the function **raises** | the broker redelivers, then dead-letters after the maximum delivery count |
+| Same delivery processed twice | same name, `overwrite=True` | a retry is idempotent |
+| Broker redelivers | `_d2` file | whether it is a duplicate is Bronze's decision |
+
+The logic lives in a plain Python handler (`process(delivery, writer)`), so all of this is unit-tested without Azure;
+the Azure Function is a 30-line wrapper with one Service Bus trigger per topic.
 
 ---
 
@@ -135,7 +148,7 @@ Inserts are `MERGE … WHEN NOT MATCHED THEN INSERT`, keyed on `(topic, event_id
 Run the loader twice on the same files and the second run inserts nothing:
 
 ```
-materials  files= 25 inserted= 22 duplicates= 1 quarantined= 2
+materials  files= 26 inserted= 23 duplicates= 1 quarantined= 2
 ...
 materials  files=  0 inserted=  0 duplicates= 0 quarantined= 0
 ```
@@ -196,7 +209,7 @@ reason Bronze can be trusted as the source of truth for replay.
 
 ```bash
 git checkout act-1-foundations
-make setup && make demo            # lands 32 events as 33 files, then loads Bronze twice
+make setup && make demo            # lands 33 events as 34 files, then loads Bronze and Silver twice
 cat data/samples/S0.json           # the material's life above, as events
 ```
 

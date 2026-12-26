@@ -23,8 +23,8 @@ def blob_name(
 ) -> str:
     """`{topic}/{yyyy}/{mm}/{dd}/{hh}/{key}_{eventTimeMicros}Z_seq{N}_{eventId}[_d{n}].json`.
 
-    The folder date is when the file was *written*; it can be hours older than the file's arrival
-    (see Part 3), so discovery must never trust it. A broker redelivery (`delivery` > 1) is a separate file.
+    The folder is the hour the broker *enqueued* the message. A backlog or a retry can make the file arrive hours
+    later, so discovery must never trust the folder date (Part 1, Bronze). A redelivery (`delivery` > 1) is a separate file.
     """
     folder_time = (folder_time or event_time).astimezone(timezone.utc)
     stamp = event_time.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%S%f")

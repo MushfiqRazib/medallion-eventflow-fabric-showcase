@@ -1,0 +1,97 @@
+"""The ingestion contract: one Service Bus message in, one raw file out. Nothing else.
+
+The handler is plain Python so it can be tested without Azure. `ingestion/function_app.py` is a thin trigger around it.
+
+Rules that keep ingestion safe to retry and safe to replay:
+
+* The payload is written **verbatim**; the handler only *reads* the envelope to build the file name.
+* The name is deterministic, so a retry of the same delivery overwrites instead of piling up.
+* A broker redelivery (`delivery_count` > 1) is a separate file; deciding what is a duplicate is Bronze's job.
+* A payload that cannot be parsed is **still written** (the key falls back to the message id). Dropping it would
+  hide the problem; Bronze quarantines it with a reason.
+* A failed write raises, so the broker redelivers and, after the maximum delivery count, dead-letters the message.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Protocol
+
+from eventflow.ingestion.blob_naming import blob_name
+
+# Where the business key sits inside `data`, per topic. Only used to name the file.
+TOPIC_KEY_FIELD = {"materials": "materialNumber", "products": "productKey", "hierarchy": "id", "content": "id"}
+
+
+class RawWriter(Protocol):
+    def write(self, name: str, content: bytes, metadata: Mapping[str, str]) -> None: ...
+
+
+@dataclass(frozen=True)
+class Delivery:
+    topic: str
+    body: bytes
+    message_id: str
+    enqueued_time: datetime            # when the broker accepted the message (UTC)
+    delivery_count: int = 1
+    broker_sequence: int | None = None
+
+
+def _envelope(body: bytes) -> dict:
+    try:
+        parsed = json.loads(body)
+    except (ValueError, UnicodeDecodeError):
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
+
+
+def _parse_time(value: object) -> datetime | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+    except ValueError:
+        return None
+
+
+def target_name(delivery: Delivery, environment: str = "") -> str:
+    env = _envelope(delivery.body)
+    data = env.get("data") if isinstance(env.get("data"), dict) else {}
+    key = data.get(TOPIC_KEY_FIELD[delivery.topic]) or delivery.message_id
+    event_id = env.get("id") or delivery.message_id
+    sequence = env.get("sequence") if isinstance(env.get("sequence"), int) else (delivery.broker_sequence or 0)
+    event_time = _parse_time(env.get("time")) or delivery.enqueued_time
+    name = blob_name(
+        delivery.topic, str(key), event_time, sequence, str(event_id),
+        folder_time=delivery.enqueued_time,      # the folder is the hour the broker enqueued it, not the event hour
+        delivery=delivery.delivery_count,
+    )
+    prefix = environment.strip("/")
+    return f"{prefix}/{name}" if prefix else name
+
+
+def process(delivery: Delivery, writer: RawWriter, environment: str = "") -> str:
+    name = target_name(delivery, environment)
+    writer.write(
+        name,
+        delivery.body,
+        {"message_id": delivery.message_id, "delivery_count": str(delivery.delivery_count),
+         "enqueued_time": delivery.enqueued_time.isoformat()},
+    )
+    return name
+
+
+class LocalFolderWriter:
+    """Writes into a directory that plays the role of the blob container (tests and the local demo)."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = Path(root)
+
+    def write(self, name: str, content: bytes, metadata: Mapping[str, str]) -> None:
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)

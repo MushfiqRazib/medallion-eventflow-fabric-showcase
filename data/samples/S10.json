@@ -5,11 +5,11 @@
   "events": [
     {
       "_note": "",
-      "id": "evt-0023",
+      "id": "evt-0024",
       "type": "material.created",
       "source": "acme-erp",
       "time": "2026-01-10T09:40:00Z",
-      "sequence": 1017,
+      "sequence": 1018,
       "data": {
         "materialNumber": "M0000110",
         "materialType": "MAT",
@@ -28,7 +28,7 @@
     },
     {
       "_note": "",
-      "id": "evt-0028",
+      "id": "evt-0029",
       "type": "product.created",
       "source": "acme-erp",
       "time": "2026-01-10T11:30:00Z",
@@ -41,11 +41,11 @@
     },
     {
       "_note": "",
-      "id": "evt-0029",
+      "id": "evt-0030",
       "type": "material.updated",
       "source": "acme-erp",
       "time": "2026-01-10T11:40:00Z",
-      "sequence": 1022,
+      "sequence": 1023,
       "data": {
         "materialNumber": "M0000110",
         "productKey": "P-10046"

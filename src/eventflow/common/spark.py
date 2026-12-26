@@ -19,6 +19,7 @@ def get_spark(app_name: str = "eventflow", shuffle_partitions: int = 4) -> Spark
         .config("spark.sql.session.timeZone", "UTC")
         .config("spark.sql.shuffle.partitions", str(shuffle_partitions))   # tiny data: 200 partitions is pure overhead
         .config("spark.ui.enabled", "false")
+        .config("spark.databricks.delta.properties.defaults.enableChangeDataFeed", "true")   # Silver reads Bronze by commit
         .config("spark.driver.host", "127.0.0.1")
     )
     jar_dir = os.environ.get("EVENTFLOW_DELTA_JARS")

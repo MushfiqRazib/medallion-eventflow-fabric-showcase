@@ -5,11 +5,11 @@
   "events": [
     {
       "_note": "96 pieces per pallet (0 decimals) and 9.6 packs per pallet (3 decimals)",
-      "id": "evt-0026",
+      "id": "evt-0027",
       "type": "material.created",
       "source": "acme-erp",
       "time": "2026-01-10T10:00:00Z",
-      "sequence": 1020,
+      "sequence": 1021,
       "data": {
         "materialNumber": "M0000113",
         "materialType": "MAT",
