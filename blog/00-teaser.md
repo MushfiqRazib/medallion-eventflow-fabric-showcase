@@ -1,4 +1,4 @@
-# Part 0 — Teaser (LinkedIn post, ~200 words)
+# Teaser (LinkedIn post, ~200 words)
 
 > Publish together with Part 1. Replace the bracketed items. Keep every number invented or approved.
 
@@ -6,18 +6,19 @@
 
 A few weeks ago our hourly data pipeline went live in production. It has been running since — and I want to write down what I would tell myself before starting.
 
-I'm publishing a 12-part series on building a **Medallion architecture on Azure & Microsoft Fabric**: Service Bus → Azure Functions → Blob → Bronze → Silver → Generic Gold → a consumer-specific data product, with Spark and Delta Lake.
+I'm publishing a **4-part series** on building a Medallion architecture on Azure & Microsoft Fabric: Service Bus → Azure Functions → Blob → Bronze → Silver → Generic Gold → a consumer-specific data product, with Spark and Delta Lake.
 
-Everything is reproducible. I built a **fictional company with invented data** and a repo you can run on your laptop — the patterns are real, the data is not.
+Everything is reproducible: a **fictional company, invented data**, and a repo you can run on your laptop. The patterns are real; the data is not.
 
-What you'll see, part by part:
-• why "latest event wins" silently destroys your current state
-• how a watermark can lose records without raising a single error
-• how one key arriving as `0` and `"00"` splits a business entity in two
-• how to know what a downstream system already has — and send only what changed
+The four parts:
+1. Foundations — architecture, ingestion, Bronze
+2. Modeling the truth — Silver, Generic Gold, joining four topics
+3. Serving a consumer — business rules as code, full vs delta
+4. Running it for real — reliability, testing, go-live, lessons
 
-Part 1 (architecture on one page) is out today: [Medium link]
-Repo: [GitHub link]
+Along the way: why "latest event wins" silently destroys your data, how a cursor can lose files without a single error, and how one key arriving as `0` and `"00"` splits a business entity in two.
+
+Part 1 is out today: [Medium link] · Repo: [GitHub link]
 
 Which data-engineering bug cost you the most sleep?
 

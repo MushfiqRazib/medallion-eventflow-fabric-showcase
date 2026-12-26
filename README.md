@@ -2,7 +2,7 @@
 
 A **fictional, fully runnable** example of an event-driven Medallion architecture: change events from four topics
 land as raw files, then flow through **Bronze → Silver → Generic Gold → a consumer-specific data product** with
-Spark and Delta Lake. It accompanies the blog series *"A Medallion Architecture That Survived Go-Live"*.
+Spark and Delta Lake. It accompanies the 4-part blog series *"A Medallion Architecture That Survived Go-Live"*.
 
 > The company ("Acme Building Supplies"), the downstream consumer ("Catalog Hub"), every key, name and number are
 > **invented**. The patterns come from production experience; no real data or system details are used.
@@ -19,10 +19,12 @@ flowchart LR
 | Layer | Folder | State | Series part |
 |---|---|---|---|
 | Fictional data + 14 scenarios | `src/eventflow/generator`, `data/samples` | done | 1 |
-| Raw-file naming (ingestion contract) | `src/eventflow/ingestion` | done | 2 |
-| Azure Function (Service Bus → Blob) | `ingestion/` | planned | 2 |
-| **Bronze** (arrival cursor, idempotent MERGE, quarantine) | `src/eventflow/bronze` | **done, tested** | 3 |
-| Silver, Generic Gold, assembly, data product, reliability, infra | — | planned | 4–11 |
+| Raw-file naming (ingestion contract) | `src/eventflow/ingestion` | done | 1 |
+| Azure Function (Service Bus → Blob) | `ingestion/` | planned | 1 |
+| **Bronze** (arrival cursor, idempotent MERGE, quarantine) | `src/eventflow/bronze` | **done, tested** | 1 |
+| Silver, Generic Gold, assembly | — | planned | 2 |
+| Data product, full vs delta | — | planned | 3 |
+| Reliability, testing, infra, go-live | — | planned | 4 |
 
 ## Quick start
 
@@ -56,19 +58,19 @@ One scenario per failure mode taught in the series. Each is a small JSON documen
 | ID | Scenario | Teaches |
 |---|---|---|
 | S0 | One material's life | the running story |
-| S1 | Sparse updates in one hour | batch collapse, forward-fill (Part 5) |
-| S2 | Explicit `null` clear | presence-aware fill (Parts 4–5) |
-| S3 | Duplicate delivery | idempotent MERGE (Part 3) ✔ |
-| S4 | Late-arriving file in an old folder | arrival cursor vs folder scan (Part 3) ✔ |
-| S5 | Malformed events | quarantine vs rejects (Parts 3–4) ✔ |
-| S6 | Material arrives before its product | unresolved links (Parts 6, 9) |
-| S7 | Out-of-scope material type | scope gate (Part 7) |
-| S8 | Channel id `0` then `"00"` | key normalisation (Part 7) |
-| S9 | Only a non-marketable channel | empty-list gate, pending ledger (Parts 7, 9) |
-| S10 | Product key changes | `move` (Part 8) |
-| S11 | Offline, then back online | deactivate / reactivation (Part 8) |
-| S12 | Unmapped language | language drop (Part 6) |
-| S13 | Calculated attributes | governed decimals (Part 7) |
+| S1 | Sparse updates in one hour | batch collapse, forward-fill (Part 2) |
+| S2 | Explicit `null` clear | presence-aware fill (Part 2) |
+| S3 | Duplicate delivery | idempotent MERGE (Part 1) ✔ |
+| S4 | Late-arriving file in an old folder | arrival cursor vs folder scan (Part 1) ✔ |
+| S5 | Malformed events | quarantine vs rejects (Parts 1, 2) ✔ |
+| S6 | Material arrives before its product | unresolved links (Parts 2, 4) |
+| S7 | Out-of-scope material type | scope gate (Part 3) |
+| S8 | Channel id `0` then `"00"` | key normalisation (Part 3) |
+| S9 | Only a non-marketable channel | empty-list gate, pending ledger (Parts 3, 4) |
+| S10 | Product key changes | `move` (Part 3) |
+| S11 | Offline, then back online | deactivate / reactivation (Part 3) |
+| S12 | Unmapped language | language drop (Part 2) |
+| S13 | Calculated attributes | governed decimals (Part 3) |
 
 ## Layout
 
@@ -91,7 +93,9 @@ blog/                      the article drafts
 
 ## Series
 
-1. *The problem and the architecture on one page* — `blog/01-the-problem-and-the-architecture.md`
-2–12. coming soon (see the status table).
+1. *Foundations: architecture, ingestion, Bronze* — `blog/01-act-1-foundations.md` (tag `act-1-foundations`)
+2. *Modeling the truth: Silver, Generic Gold, assembly* — planned
+3. *Serving a consumer: the data product, full vs delta* — planned
+4. *Running it for real: reliability, testing, go-live, lessons* — planned
 
 Licence: MIT.
