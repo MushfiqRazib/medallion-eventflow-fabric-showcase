@@ -3,7 +3,7 @@ export JAVA_HOME ?= $(CURDIR)/.venv
 export EVENTFLOW_DELTA_JARS ?= $(CURDIR)/.jars
 MAVEN := https://repo1.maven.org/maven2
 
-.PHONY: setup jars samples landing test test-fast demo clean
+.PHONY: setup jars samples landing fabric test test-fast demo replica clean
 
 setup:            ## install package + Spark + dev tools into ./.venv
 	$(PY) -m pip install -e ".[spark,dev]"
@@ -20,22 +20,26 @@ samples:          ## regenerate the committed sample events (deterministic)
 landing:          ## write events as files into the local "blob" landing zone
 	$(PY) -m eventflow.generator.make_events --landing lake/landing
 
+fabric:           ## regenerate the Fabric notebooks and pipeline definitions (deterministic)
+	$(PY) -m eventflow.fabric_notebooks --out fabric/notebooks
+	$(PY) -m eventflow.fabric_pipelines --out fabric/pipelines
+
 test-fast:        ## tests that need no Spark
 	$(PY) -m pytest -m "not spark"
 
 test:             ## all tests (starts a local Spark session)
 	$(PY) -m pytest
 
-demo: clean landing ## land events, seed reference data, run Bronze, Silver, Gold and assembly twice
+demo: clean landing ## land events, seed reference data, run the hourly chain twice (the second run finds nothing to do)
 	$(PY) -m eventflow.reference.seed --lake lake/delta
-	$(PY) -m eventflow.bronze.loader --landing lake/landing --lake lake/delta
-	$(PY) -m eventflow.silver.engine --lake lake/delta
-	$(PY) -m eventflow.gold.engine --lake lake/delta
-	$(PY) -m eventflow.assembly.engine --lake lake/delta
-	$(PY) -m eventflow.bronze.loader --landing lake/landing --lake lake/delta
-	$(PY) -m eventflow.silver.engine --lake lake/delta
-	$(PY) -m eventflow.gold.engine --lake lake/delta
-	$(PY) -m eventflow.assembly.engine --lake lake/delta
+	$(PY) -m eventflow.pipeline --landing lake/landing --lake lake/delta
+	@echo "--- second hour: nothing new ---"
+	$(PY) -m eventflow.pipeline --landing lake/landing --lake lake/delta
+
+replica: clean    ## the UAT-shaped dummy dataset (20 materials, 10 products, 10 hierarchies) through the hourly chain
+	$(PY) -m eventflow.generator.make_events --replica data/uat_replica/plan.json --landing lake/landing
+	$(PY) -m eventflow.reference.seed --lake lake/delta
+	$(PY) -m eventflow.pipeline --landing lake/landing --lake lake/delta
 
 clean:
 	rm -rf lake spark-warehouse metastore_db derby.log

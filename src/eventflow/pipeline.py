@@ -1,0 +1,120 @@
+"""The hourly chain as code: Bronze, then a due check, then Silver, Generic Gold and Assembly.
+
+In Fabric the same chain is a main pipeline of Invoke-pipeline activities with a "refresh SQL analytics endpoint" step,
+a Lookup of a due-flags view and an If Condition per layer (see `pipelines/`). Fabric orchestrates; this module is the
+local equivalent with the same stages and the same parameters, so `make demo` can prove the chain end to end.
+
+The due check is *state-based*: a layer is due when its own checkpoint is behind its source's actual inserts, or when an
+upstream layer is due, plus a forced run and a daily unconditional pass. It never trusts "something ran upstream".
+"""
+
+from __future__ import annotations
+
+import argparse
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from pyspark.sql import SparkSession
+
+from eventflow import TOPICS
+from eventflow.assembly import engine as assembly
+from eventflow.bronze import loader as bronze
+from eventflow.bronze.discovery import LandedFile, now_us
+from eventflow.common import delta
+from eventflow.common.storage import Lake, bronze_table
+from eventflow.gold import engine as generic_gold
+from eventflow.silver import engine as silver
+
+STAGES = ("bronze", "silver", "generic_gold", "assembly")
+DUE_TABLE = "pipeline_due"
+
+
+@dataclass(frozen=True)
+class Params:
+    """The pipeline parameters; names mirror the base parameters of the Fabric pipelines."""
+    force_run: bool = False                 # run every layer whether or not it looks due
+    daily_pass_hour_utc: int = 3            # one unconditional pass per day, a safety net for any gate bug
+    shuffle_partitions: int = 16            # hourly batches are small: 200 near-empty partitions only cost time
+    topics: tuple[str, ...] = TOPICS
+
+
+def due_flags(spark: SparkSession, lake: Lake, params: Params, now: datetime) -> dict[str, bool]:
+    """Which layers have work? The local equivalent of the `Lookup_Due` view in Fabric."""
+    silver_state = any(
+        delta.has_new_rows(spark, lake, bronze_table(t), delta.read_checkpoint(spark, lake, silver.CONTROL, f"silver_{t}"))
+        for t in params.topics)
+    gold_state = any(
+        delta.has_new_rows(spark, lake, e.source, delta.read_checkpoint(spark, lake, generic_gold.CONTROL, f"gold_{e.target}"))
+        for t in params.topics for e in generic_gold.entities(t))
+    assembly_state = not delta.exists(spark, lake, assembly.ASSEMBLED)
+    everything = params.force_run or now.hour == params.daily_pass_hour_utc
+    silver_due = everything or silver_state
+    gold_due = everything or gold_state or silver_due          # upstream work implies downstream work
+    return {"silver": silver_due, "generic_gold": gold_due, "assembly": everything or assembly_state or gold_due}
+
+
+def evaluate_due(spark: SparkSession, lake: Lake, params: Params, now: datetime) -> dict[str, bool]:
+    """Compute the flags and keep them in a one-row Delta table, so a Lookup on the SQL analytics endpoint can read them
+    (after an endpoint refresh) and the decision stays auditable."""
+    flags = due_flags(spark, lake, params, now)
+    row = spark.createDataFrame([(flags["silver"], flags["generic_gold"], flags["assembly"], now.isoformat())],
+                                "silver_due boolean, generic_gold_due boolean, assembly_due boolean, evaluated_at string")
+    row.write.format("delta").mode("overwrite").option("overwriteSchema", "true").save(delta.table_path(lake, DUE_TABLE))
+    return flags
+
+
+def run_pipeline(spark: SparkSession, landing: Path, lake: Lake, params: Params = Params(),
+                 clock: Callable[[], int] = now_us,
+                 discover: Callable[[str, int | None, int], list[LandedFile]] | None = None) -> dict[str, Any]:
+    spark.conf.set("spark.sql.shuffle.partitions", str(params.shuffle_partitions))
+    summary: dict[str, Any] = {"bronze": bronze.run(spark, landing, lake, params.topics, clock=clock, discover=discover)}
+    # in Fabric: Refresh SQL analytics endpoint -> Lookup_Due. Here the flags are read from Delta directly.
+    now = datetime.fromtimestamp(clock() / 1_000_000, tz=timezone.utc)
+    due = evaluate_due(spark, lake, params, now)
+    summary["due"] = due
+    runners = {"silver": lambda: silver.run(spark, lake, params.topics),
+               "generic_gold": lambda: generic_gold.run(spark, lake, params.topics),
+               "assembly": lambda: assembly.run(spark, lake)}
+    for stage, runner in runners.items():
+        summary[stage] = runner() if due[stage] else "NOT_DUE"
+    return summary
+
+
+def describe(summary: dict[str, Any]) -> str:
+    lines = []
+    for topic, s in summary["bronze"].items():
+        lines.append(f"bronze        {topic:10s} " + " ".join(f"{k}={v}" for k, v in s.items()))
+    lines.append("due           " + " ".join(f"{k}={v}" for k, v in summary["due"].items()))
+    for stage in STAGES[1:]:
+        result = summary[stage]
+        if result == "NOT_DUE":
+            lines.append(f"{stage:13s} not due: skipped")
+        elif stage == "assembly":
+            lines.append("assembly      " + " ".join(f"{k}={v}" for k, v in result.items()))
+        else:
+            rows = sum(v.get("bronze_rows", v.get("silver_rows", 0)) for v in result.values())
+            lines.append(f"{stage:13s} {len(result)} tables processed, {rows} source rows")
+    return "\n".join(lines)
+
+
+def main() -> None:
+    from eventflow.common.spark import get_spark
+
+    ap = argparse.ArgumentParser(description="Run the hourly chain once: Bronze, due check, Silver, Generic Gold, Assembly.")
+    ap.add_argument("--landing", type=Path, required=True)
+    ap.add_argument("--lake", type=Path, required=True)
+    ap.add_argument("--force-run", action="store_true")
+    ap.add_argument("--daily-pass-hour-utc", type=int, default=Params.daily_pass_hour_utc)
+    ap.add_argument("--shuffle-partitions", type=int, default=Params.shuffle_partitions)
+    args = ap.parse_args()
+    spark = get_spark("eventflow-pipeline")
+    spark.sparkContext.setLogLevel("ERROR")
+    params = Params(args.force_run, args.daily_pass_hour_utc, args.shuffle_partitions)
+    print(describe(run_pipeline(spark, args.landing, args.lake, params)))
+
+
+if __name__ == "__main__":
+    main()

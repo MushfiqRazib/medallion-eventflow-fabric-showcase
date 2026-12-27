@@ -9,21 +9,63 @@
     },
     {
       "_note": "envelope without an id",
-      "type": "material.created",
-      "source": "acme-erp",
-      "time": "2026-01-10T09:16:00Z",
-      "sequence": 1012,
+      "source_metadata": {
+        "service_bus": {
+          "sequence_number": 1012,
+          "enqueued_time_utc": "2026-01-10T09:16:30+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0021",
+          "topic_name": "materials",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0021",
+          "specversion": "1.0",
+          "type": "material.created",
+          "source": "acme-erp",
+          "time": "2026-01-10T09:16:00Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T09:16:30+00:00",
+        "batch_window_start": "2026-01-10T09:00:00+00:00",
+        "batch_window_end": "2026-01-10T09:16:30+00:00",
+        "business_key": "M0000105",
+        "processing_node": "azure-function"
+      },
       "data": {
         "materialNumber": "M0000105"
       }
     },
     {
       "_note": "valid envelope, but the data has no material number: Bronze keeps it, Silver rejects it",
-      "id": "evt-0022",
-      "type": "material.created",
-      "source": "acme-erp",
-      "time": "2026-01-10T09:17:00Z",
-      "sequence": 1013,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0022",
+          "sequence_number": 1013,
+          "enqueued_time_utc": "2026-01-10T09:17:30+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0022",
+          "topic_name": "materials",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0022",
+          "specversion": "1.0",
+          "type": "material.created",
+          "source": "acme-erp",
+          "time": "2026-01-10T09:17:00Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T09:17:30+00:00",
+        "batch_window_start": "2026-01-10T09:00:00+00:00",
+        "batch_window_end": "2026-01-10T09:17:30+00:00",
+        "business_key": "evt-0022",
+        "processing_node": "azure-function"
+      },
       "data": {
         "name": "Item without a key"
       }

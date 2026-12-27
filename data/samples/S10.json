@@ -5,11 +5,32 @@
   "events": [
     {
       "_note": "",
-      "id": "evt-0027",
-      "type": "material.created",
-      "source": "acme-erp",
-      "time": "2026-01-10T09:40:00Z",
-      "sequence": 1018,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0027",
+          "sequence_number": 1018,
+          "enqueued_time_utc": "2026-01-10T09:40:30+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0027",
+          "topic_name": "materials",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0027",
+          "specversion": "1.0",
+          "type": "material.created",
+          "source": "acme-erp",
+          "time": "2026-01-10T09:40:00Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T09:40:30+00:00",
+        "batch_window_start": "2026-01-10T09:00:00+00:00",
+        "batch_window_end": "2026-01-10T09:40:30+00:00",
+        "business_key": "M0000110",
+        "processing_node": "azure-function"
+      },
       "data": {
         "materialNumber": "M0000110",
         "materialType": "MAT",
@@ -28,11 +49,32 @@
     },
     {
       "_note": "",
-      "id": "evt-0032",
-      "type": "product.created",
-      "source": "acme-erp",
-      "time": "2026-01-10T11:30:00Z",
-      "sequence": 2002,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0032",
+          "sequence_number": 2002,
+          "enqueued_time_utc": "2026-01-10T11:30:30+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0032",
+          "topic_name": "products",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0032",
+          "specversion": "1.0",
+          "type": "product.created",
+          "source": "acme-erp",
+          "time": "2026-01-10T11:30:00Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T11:30:30+00:00",
+        "batch_window_start": "2026-01-10T11:00:00+00:00",
+        "batch_window_end": "2026-01-10T11:30:30+00:00",
+        "business_key": "P-10046",
+        "processing_node": "azure-function"
+      },
       "data": {
         "productKey": "P-10046",
         "marketingHierarchyId": "H01-20-310",
@@ -41,11 +83,32 @@
     },
     {
       "_note": "",
-      "id": "evt-0033",
-      "type": "material.updated",
-      "source": "acme-erp",
-      "time": "2026-01-10T11:40:00Z",
-      "sequence": 1023,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0033",
+          "sequence_number": 1023,
+          "enqueued_time_utc": "2026-01-10T11:40:30+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0033",
+          "topic_name": "materials",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0033",
+          "specversion": "1.0",
+          "type": "material.updated",
+          "source": "acme-erp",
+          "time": "2026-01-10T11:40:00Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T11:40:30+00:00",
+        "batch_window_start": "2026-01-10T11:00:00+00:00",
+        "batch_window_end": "2026-01-10T11:40:30+00:00",
+        "business_key": "M0000110",
+        "processing_node": "azure-function"
+      },
       "data": {
         "materialNumber": "M0000110",
         "productKey": "P-10046"

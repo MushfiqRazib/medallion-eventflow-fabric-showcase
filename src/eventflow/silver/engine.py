@@ -25,9 +25,9 @@ from pyspark.sql import functions as F
 
 from eventflow import TOPICS
 from eventflow.common import delta
+from eventflow.common.storage import Lake, bronze_table
 from eventflow.silver.spec import SPECS, Child, Col, TopicSpec
 
-BRONZE = "bronze_events"
 CONTROL, REJECTS = "silver_control", "silver_rejects"
 LINEAGE = ["event_id", "event_type", "event_ts", "sequence_number", "message_online_marketable",
            "source_file_path", "bronze_run_id"]
@@ -111,23 +111,24 @@ def process_topic(spark: SparkSession, lake: Path, spec: TopicSpec, bronze: Data
 
 # ----------------------------------------------------------------------------------- incremental read
 
-def read_bronze(spark: SparkSession, lake: Path, checkpoint: int | None, latest: int) -> DataFrame:
-    return delta.read_increment(spark, lake, BRONZE, checkpoint, latest)
+def read_bronze(spark: SparkSession, lake: Lake, topic: str, checkpoint: int | None, latest: int) -> DataFrame:
+    return delta.read_increment(spark, lake, bronze_table(topic), checkpoint, latest)
 
 
-def run(spark: SparkSession, lake: Path, topics: tuple[str, ...] = TOPICS) -> dict[str, dict[str, Any]]:
-    if not delta.exists(spark, lake, BRONZE):
-        return {}
-    latest = delta.latest_version(spark, lake, BRONZE)       # pinned: this run sees one consistent Bronze snapshot
+def run(spark: SparkSession, lake: Lake, topics: tuple[str, ...] = TOPICS) -> dict[str, dict[str, Any]]:
     run_id = uuid.uuid4().hex[:12]
     summary: dict[str, dict[str, Any]] = {}
     for topic in topics:
+        if not delta.exists(spark, lake, bronze_table(topic)):
+            continue
+        # pinned per topic: this run sees one consistent snapshot of that Bronze table
+        latest = delta.latest_version(spark, lake, bronze_table(topic))
         key = f"silver_{topic}"
         checkpoint = delta.read_checkpoint(spark, lake, CONTROL, key)
         if checkpoint is not None and checkpoint >= latest:
             summary[topic] = {"bronze_rows": 0, "skipped": True}
             continue
-        source = read_bronze(spark, lake, checkpoint, latest).where(F.col("topic") == topic)
+        source = read_bronze(spark, lake, topic, checkpoint, latest)
         summary[topic] = process_topic(spark, lake, SPECS[topic], source, run_id)
         delta.write_checkpoint(spark, lake, CONTROL, key, latest)     # only after the topic was written
     return summary

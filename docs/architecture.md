@@ -28,7 +28,7 @@ flowchart LR
 | Layer | Grain | Job | Must never |
 |---|---|---|---|
 | Landing (Blob) | one file per delivered event | Keep exactly what arrived | Interpret the payload |
-| **Bronze** | one row per `(topic, event_id)` | Immutable raw log; idempotent; quarantine | Change or drop a payload |
+| **Bronze** | one row per broker message, one table per topic | Immutable raw log; idempotent; quarantine | Change or drop a payload |
 | **Silver** | one row per event and key | Typed columns, filtering, rejects, a presence signal (which fields the event carried) | Merge events together |
 | **Generic Gold** | one row per business key | Accumulate sparse deltas into the complete current state | Contain consumer-specific rules |
 | **Data product** | one message per entity per hour | Apply the consumer's rules, shape the contract, full vs delta | Be the only place the truth exists |

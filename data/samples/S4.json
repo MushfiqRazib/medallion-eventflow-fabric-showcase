@@ -5,11 +5,32 @@
   "events": [
     {
       "_note": "",
-      "id": "evt-0014",
-      "type": "material.created",
-      "source": "acme-erp",
-      "time": "2026-01-10T08:25:00Z",
-      "sequence": 1005,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0014",
+          "sequence_number": 1005,
+          "enqueued_time_utc": "2026-01-10T08:25:30+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0014",
+          "topic_name": "materials",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0014",
+          "specversion": "1.0",
+          "type": "material.created",
+          "source": "acme-erp",
+          "time": "2026-01-10T08:25:00Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T08:25:30+00:00",
+        "batch_window_start": "2026-01-10T08:00:00+00:00",
+        "batch_window_end": "2026-01-10T08:25:30+00:00",
+        "business_key": "M0000104",
+        "processing_node": "azure-function"
+      },
       "data": {
         "materialNumber": "M0000104",
         "materialType": "MAT",
@@ -28,11 +49,32 @@
     },
     {
       "_note": "arrives 4 h late but is filed in the folder of its event hour",
-      "id": "evt-0018",
-      "type": "material.updated",
-      "source": "acme-erp",
-      "time": "2026-01-10T09:05:00Z",
-      "sequence": 1009,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0018",
+          "sequence_number": 1009,
+          "enqueued_time_utc": "2026-01-10T13:05:00+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0018",
+          "topic_name": "materials",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0018",
+          "specversion": "1.0",
+          "type": "material.updated",
+          "source": "acme-erp",
+          "time": "2026-01-10T09:05:00Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T13:05:00+00:00",
+        "batch_window_start": "2026-01-10T13:00:00+00:00",
+        "batch_window_end": "2026-01-10T13:05:00+00:00",
+        "business_key": "M0000104",
+        "processing_node": "azure-function"
+      },
       "data": {
         "materialNumber": "M0000104",
         "name": "Primer 10 l (deep penetration)"

@@ -41,6 +41,9 @@ def to_delivery(topic: str, msg: func.ServiceBusMessage) -> Delivery:
         enqueued_time=enqueued if enqueued.tzinfo else enqueued.replace(tzinfo=timezone.utc),
         delivery_count=int(msg.delivery_count or 1),
         broker_sequence=msg.sequence_number,
+        subscription=os.environ.get(f"SB_SUB_{topic.upper()}", "eventflow-ingestion"),
+        content_type=str(msg.content_type or "application/json"),
+        correlation_id=str(msg.correlation_id or ""),
     )
 
 

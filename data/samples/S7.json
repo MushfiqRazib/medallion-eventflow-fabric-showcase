@@ -5,11 +5,32 @@
   "events": [
     {
       "_note": "",
-      "id": "evt-0024",
-      "type": "material.created",
-      "source": "acme-erp",
-      "time": "2026-01-10T09:25:00Z",
-      "sequence": 1015,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0024",
+          "sequence_number": 1015,
+          "enqueued_time_utc": "2026-01-10T09:25:30+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0024",
+          "topic_name": "materials",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0024",
+          "specversion": "1.0",
+          "type": "material.created",
+          "source": "acme-erp",
+          "time": "2026-01-10T09:25:00Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T09:25:30+00:00",
+        "batch_window_start": "2026-01-10T09:00:00+00:00",
+        "batch_window_end": "2026-01-10T09:25:30+00:00",
+        "business_key": "M0000107",
+        "processing_node": "azure-function"
+      },
       "data": {
         "materialNumber": "M0000107",
         "materialType": "PACK",

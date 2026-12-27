@@ -5,11 +5,32 @@
   "events": [
     {
       "_note": "",
-      "id": "evt-0012",
-      "type": "content.updated",
-      "source": "acme-erp",
-      "time": "2026-01-10T08:15:00Z",
-      "sequence": 4006,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0012",
+          "sequence_number": 4006,
+          "enqueued_time_utc": "2026-01-10T08:15:30+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0012",
+          "topic_name": "content",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0012",
+          "specversion": "1.0",
+          "type": "content.updated",
+          "source": "acme-erp",
+          "time": "2026-01-10T08:15:00Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T08:15:30+00:00",
+        "batch_window_start": "2026-01-10T08:00:00+00:00",
+        "batch_window_end": "2026-01-10T08:15:30+00:00",
+        "business_key": "MaterialName-M0000101",
+        "processing_node": "azure-function"
+      },
       "data": {
         "id": "MaterialName-M0000101",
         "type": "Material Name",

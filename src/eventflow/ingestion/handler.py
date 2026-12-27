@@ -2,9 +2,17 @@
 
 The handler is plain Python so it can be tested without Azure. `ingestion/function_app.py` is a thin trigger around it.
 
+The landed file wraps the untouched broker message in three blocks, so every later layer can trace a row back to a
+broker message and a function run:
+
+    source_metadata.service_bus    message id, broker sequence number, enqueue time, delivery count ...
+    source_metadata.event_envelope the sender's event header (type, time, source ...), as sent
+    ingestion_metadata             when and by which function run the file was written
+    data                           the business payload, as sent
+
 Rules that keep ingestion safe to retry and safe to replay:
 
-* The payload is written **verbatim**; the handler only *reads* the envelope to build the file name.
+* The business payload and the sender's header are **never changed**; the handler only adds the metadata blocks.
 * The name is deterministic, so a retry of the same delivery overwrites instead of piling up.
 * A broker redelivery (`delivery_count` > 1) is a separate file; deciding what is a duplicate is Bronze's job.
 * A payload that cannot be parsed is **still written** (the key falls back to the message id). Dropping it would
@@ -39,6 +47,10 @@ class Delivery:
     enqueued_time: datetime            # when the broker accepted the message (UTC)
     delivery_count: int = 1
     broker_sequence: int | None = None
+    subscription: str = "eventflow-ingestion"
+    content_type: str = "application/json"
+    correlation_id: str = ""
+    ingested_at: datetime | None = None    # when this function run wrote the file (defaults to now)
 
 
 def _envelope(body: bytes) -> dict:
@@ -58,15 +70,51 @@ def _parse_time(value: object) -> datetime | None:
         return None
 
 
+def _business_key(delivery: Delivery, body: dict) -> str:
+    data = body.get("data") if isinstance(body.get("data"), dict) else {}
+    return str(data.get(TOPIC_KEY_FIELD[delivery.topic]) or delivery.message_id)
+
+
+def wrap(delivery: Delivery) -> bytes:
+    """The file content: the broker message inside the metadata blocks. An unparsable body is written as it is."""
+    body = _envelope(delivery.body)
+    if not body:
+        return delivery.body
+    ingested = (delivery.ingested_at or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    enqueued = delivery.enqueued_time.astimezone(timezone.utc)
+    doc = {
+        "source_metadata": {
+            "service_bus": {
+                "message_id": delivery.message_id,
+                "sequence_number": delivery.broker_sequence or 0,
+                "enqueued_time_utc": enqueued.isoformat(),
+                "delivery_count": delivery.delivery_count,
+                "content_type": delivery.content_type,
+                "correlation_id": delivery.correlation_id,
+                "topic_name": delivery.topic,
+                "subscription_name": delivery.subscription,
+            },
+            "event_envelope": {k: v for k, v in body.items() if k != "data"},
+        },
+        "ingestion_metadata": {
+            "ingested_at_utc": ingested.isoformat(),
+            "batch_window_start": enqueued.replace(minute=0, second=0, microsecond=0).isoformat(),
+            "batch_window_end": ingested.isoformat(),
+            "business_key": _business_key(delivery, body),
+            "processing_node": "azure-function",
+        },
+        "data": body.get("data"),
+    }
+    return json.dumps(doc, ensure_ascii=False).encode()
+
+
 def target_name(delivery: Delivery, environment: str = "") -> str:
     env = _envelope(delivery.body)
-    data = env.get("data") if isinstance(env.get("data"), dict) else {}
-    key = data.get(TOPIC_KEY_FIELD[delivery.topic]) or delivery.message_id
-    event_id = env.get("id") or delivery.message_id
-    sequence = env.get("sequence") if isinstance(env.get("sequence"), int) else (delivery.broker_sequence or 0)
+    key = _business_key(delivery, env)
+    sequence = delivery.broker_sequence or 0
     event_time = _parse_time(env.get("time")) or delivery.enqueued_time
     name = blob_name(
-        delivery.topic, str(key), event_time, sequence, str(event_id),
+        delivery.topic, key, event_time, sequence, delivery.message_id,
         folder_time=delivery.enqueued_time,      # the folder is the hour the broker enqueued it, not the event hour
         delivery=delivery.delivery_count,
     )
@@ -78,7 +126,7 @@ def process(delivery: Delivery, writer: RawWriter, environment: str = "") -> str
     name = target_name(delivery, environment)
     writer.write(
         name,
-        delivery.body,
+        wrap(delivery),
         {"message_id": delivery.message_id, "delivery_count": str(delivery.delivery_count),
          "enqueued_time": delivery.enqueued_time.isoformat()},
     )

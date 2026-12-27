@@ -5,11 +5,32 @@
   "events": [
     {
       "_note": "",
-      "id": "evt-0023",
-      "type": "material.created",
-      "source": "acme-erp",
-      "time": "2026-01-10T09:20:00Z",
-      "sequence": 1014,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0023",
+          "sequence_number": 1014,
+          "enqueued_time_utc": "2026-01-10T09:20:30+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0023",
+          "topic_name": "materials",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0023",
+          "specversion": "1.0",
+          "type": "material.created",
+          "source": "acme-erp",
+          "time": "2026-01-10T09:20:00Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T09:20:30+00:00",
+        "batch_window_start": "2026-01-10T09:00:00+00:00",
+        "batch_window_end": "2026-01-10T09:20:30+00:00",
+        "business_key": "M0000106",
+        "processing_node": "azure-function"
+      },
       "data": {
         "materialNumber": "M0000106",
         "materialType": "MAT",
@@ -28,11 +49,32 @@
     },
     {
       "_note": "",
-      "id": "evt-0035",
-      "type": "product.created",
-      "source": "acme-erp",
-      "time": "2026-01-10T12:00:00Z",
-      "sequence": 2003,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0035",
+          "sequence_number": 2003,
+          "enqueued_time_utc": "2026-01-10T12:00:30+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0035",
+          "topic_name": "products",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0035",
+          "specversion": "1.0",
+          "type": "product.created",
+          "source": "acme-erp",
+          "time": "2026-01-10T12:00:00Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T12:00:30+00:00",
+        "batch_window_start": "2026-01-10T12:00:00+00:00",
+        "batch_window_end": "2026-01-10T12:00:30+00:00",
+        "business_key": "P-10099",
+        "processing_node": "azure-function"
+      },
       "data": {
         "productKey": "P-10099",
         "marketingHierarchyId": "H01-20-300",

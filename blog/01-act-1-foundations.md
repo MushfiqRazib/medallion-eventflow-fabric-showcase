@@ -1,16 +1,21 @@
 # Why "latest event wins" silently destroys your data — and the foundations that prevent it
 
-**Part 1 of 4 · Act I: Foundations · A Medallion architecture that survived go-live**
-*The problem, the architecture on one page, ingestion, and the Bronze layer.*
+**Part 1 of 5 · Act I: Foundations · A Medallion architecture that survived go-live**
+*The problem, the architecture on one page, ingestion, and the Bronze layer — on an Azure Function and a Microsoft Fabric lakehouse.*
 
 > All companies, keys and numbers in this series are **fictional**. The patterns come from running a production
-> pipeline; the data in the repo is invented. Code: `github.com/<you>/medallion-eventflow-showcase` · tag `act-1-foundations`.
+> pipeline; the data in the repo is invented, and its *shape* (envelopes, sparse deltas, arrival patterns) is measured
+> from a real test feed. Code: `github.com/<you>/medallion-eventflow-showcase` · tag `act-1-foundations`.
+>
+> **About the Fabric parts.** The repo runs the same Spark and Delta code locally so you can try it. In Fabric the code is
+> attached to a Spark Environment as a package and called from thin notebooks (`fabric/notebooks/`) that pipelines
+> orchestrate (`fabric/pipelines/`). *Same logic, packaged for testing* — these are not our production notebooks.
 
 ![Hero: the architecture on one page](images/01-architecture.png)
 <!-- Export docs/architecture.md mermaid diagram as a 2x PNG -->
 
 **The series:** **1 Foundations** (architecture, ingestion, Bronze) · 2 Modeling the truth (Silver, Generic Gold, assembly) ·
-3 Serving a consumer (the data product, full vs delta) · 4 Running it for real (reliability, testing, go-live, lessons).
+3 Serving a consumer (the data product, full vs delta) · 4 Reliability and testing · 5 The pipeline chain (orchestration, go-live, lessons).
 
 ---
 
@@ -59,7 +64,7 @@ Service Bus (4 topics)
 | Layer | Grain | Its one job | What it must never do |
 |---|---|---|---|
 | Landing | one file per event | keep exactly what arrived | interpret it |
-| **Bronze** | one row per `(topic, event_id)` | immutable raw log; idempotent; quarantine | change or drop a payload |
+| **Bronze** | one row per broker message, one table per topic | immutable raw log; idempotent; quarantine | change or drop a payload |
 | **Silver** | one row per event and key | typed columns, filtering, rejects, a *presence signal* | merge events |
 | **Generic Gold** | one row per business key | accumulate deltas into complete current state | contain one consumer's rules |
 | **Data product** | one message per entity per hour | apply the consumer's rules; full vs delta | be the only copy of the truth |
@@ -84,6 +89,41 @@ business logic. That keeps ingestion trivially restartable and makes every later
 consumer decided "only two material types matter", exactly one layer changed. *Rejected: one Gold that emits the
 consumer's JSON directly — fast to build, impossible to reuse.* (ADR-0001 in the repo.)
 
+### Where each layer lives in Fabric
+
+One **lakehouse** (`lh_eventflow`) holds every layer; the layer is the table-name prefix. Delta tables sit under `Tables/`,
+the landing zone under `Files/` (a OneLake shortcut to the storage account works too). Every Delta table in the lakehouse
+is also exposed read-only through its **SQL analytics endpoint**, which is how a pipeline can ask a SQL question about
+the state of the data (Part 5).
+
+```mermaid
+flowchart LR
+    subgraph Files["lh_eventflow / Files"]
+      L["landing/{topic}/yyyy/mm/dd/hh/*.json"]
+    end
+    subgraph Tables["lh_eventflow / Tables (Delta)"]
+      B["bronze_materials<br/>bronze_products<br/>bronze_hierarchy<br/>bronze_content<br/>+ bronze_*_quarantine, bronze_control"]
+      S["silver_materials (+ child tables)<br/>silver_products · silver_hierarchy<br/>silver_content (+ descriptions)<br/>silver_control, silver_rejects"]
+      G["gold_* current state per key<br/>gold_control, gold_unresolved_links"]
+      A["assembled_materials<br/>ref_language_* (versioned)"]
+      D["pipeline_due (one row)"]
+    end
+    L -->|"4 Bronze notebooks"| B -->|"4 Silver notebooks · Change Data Feed"| S -->|"4 Generic Gold notebooks"| G --> A
+    B & S & G -.->|"due check"| D
+    Tables -.->|"SQL analytics endpoint"| E["pipeline Lookup"]
+```
+
+| Layer | Delta tables (one lakehouse) | Fabric notebooks that write them |
+|---|---|---|
+| Bronze | `bronze_<topic>` ×4, `bronze_<topic>_quarantine`, `bronze_control` | `nb_bronze_<topic>` ×4 |
+| Silver | `silver_<topic>` (+ child tables), `silver_rejects`, `silver_control` | `nb_silver_<topic>` ×4 |
+| Generic Gold | `gold_<entity>` per header and child, `gold_control`, `gold_unresolved_links` | `nb_generic_gold_<topic>` ×4 |
+| Assembly | `assembled_materials`, `ref_language_*` | `nb_assembly` |
+| Orchestration | `pipeline_due` | `nb_due_flags` |
+
+The tables are linked by **commits, not by joins**: each layer remembers the last version of its source table it processed
+(`*_control` tables) and reads only what was committed after it. That association is the backbone of Parts 2 and 5.
+
 ---
 
 ## 2. Ingestion: the file name is the contract
@@ -91,8 +131,8 @@ consumer's JSON directly — fast to build, impossible to reuse.* (ADR-0001 in t
 The function's whole job is `message in → file out`. What makes that safe is the **file name**:
 
 ```
-materials/2026/01/10/08/M0000100_20260110T080000000000Z_seq1001_evt-0005.json
-└topic┘ └─ folder: hour enqueued ─┘ └business key┘ └── event time ──┘ └seq┘ └event id┘
+materials/2026/01/10/08/M0000100_20260110T080000000000Z_seq1001_evt-0008.json
+└topic┘ └─ folder: hour enqueued ─┘ └business key┘ └── event time ──┘ └broker seq┘ └message id┘
 ```
 
 Three properties are baked in:
@@ -106,6 +146,35 @@ Three properties are baked in:
 And one property you must *not* rely on: **the folder date.** It records the hour the broker *enqueued* the message,
 not when the file became visible — a backlog or a retry can make the file arrive hours later. That distinction is the
 whole of the Bronze section below.
+
+### The landed file: the sender's message, wrapped — never changed
+
+The function does not alter what the sender published. It wraps it in two metadata blocks so every later row can be
+traced to a broker message and a function run (data collapsed here; this is a dummy file from the repo):
+
+```json
+{
+  "source_metadata": {
+    "service_bus": { "message_id": "evt-0008", "sequence_number": 1001, "enqueued_time_utc": "2026-01-10T08:00:30+00:00",
+                     "delivery_count": 1, "topic_name": "materials", "subscription_name": "eventflow-ingestion", "...": "..." },
+    "event_envelope": { "id": "src-evt-0008", "specversion": "1.0", "type": "material.created",
+                        "source": "acme-erp", "time": "2026-01-10T08:00:00Z" }
+  },
+  "ingestion_metadata": { "ingested_at_utc": "2026-01-10T08:00:30+00:00", "business_key": "M0000100",
+                          "processing_node": "azure-function", "...": "..." },
+  "data": { "materialNumber": "M0000100", "...": "..." }
+}
+```
+
+| Block | Written by | Used for |
+|---|---|---|
+| `source_metadata.service_bus` | the broker (copied by the function) | **identity and order**: `message_id` is the event id, `sequence_number` the order, `delivery_count` spots redeliveries |
+| `source_metadata.event_envelope` | the sender (copied as sent) | event type and business time |
+| `ingestion_metadata` | the function | when and by which run the file was written |
+| `data` | the sender (copied as sent) | the business payload — Silver's input |
+
+The event id is the **broker message id**, not the sender's own id, because one of our four topics did not carry a
+sender id at all. A key you can rely on has to exist on every topic.
 
 ### What the function does when things go wrong
 
@@ -123,16 +192,40 @@ the Azure Function is a 30-line wrapper with one Service Bus trigger per topic.
 
 ## 3. Bronze: boring on purpose
 
-Bronze is an append-only Delta table with one row per `(topic, event_id)`. The raw payload is stored **verbatim**,
+Bronze is an append-only Delta table **per topic** (`bronze_materials`, `bronze_products`, `bronze_hierarchy`, `bronze_content`) with one
+row per broker message. The landed document is stored **verbatim**,
 next to lineage columns that let you trace any downstream value back to the exact file:
 
 | Column | Why it exists |
 |---|---|
-| `event_id`, `topic`, `event_type`, `event_ts`, `sequence_number` | the envelope, parsed |
-| `payload` | the raw JSON, untouched — Silver can always be rebuilt from it |
-| `payload_sha256` | tells a harmless duplicate from a conflicting one |
+| `event_id` (= broker message id), `topic`, `event_type`, `event_ts`, `sequence_number` | the envelope, parsed |
+| `broker_enqueued_at`, `delivery_count`, `function_ingested_at` | the *golden thread*: broker → function → Bronze |
+| `payload` | the whole landed document, untouched — Silver can always be rebuilt from it |
+| `payload_sha256` | hash of the **sender's** content (header + data), not the file: tells a harmless duplicate from a conflict |
 | `source_file_path`, `blob_last_modified` | lineage and arrival time |
 | `bronze_run_id`, `bronze_ingested_at` | which run wrote it, when |
+
+**Why one table per topic.** Each topic gets its own notebook (`nb_bronze_materials`, …), its own quarantine table, and —
+most usefully — its own Delta version history. Silver pins and checkpoints *each* Bronze table separately, so a quiet
+topic is never re-read because a busy one committed. A topic can fail, be replayed or be backfilled alone.
+
+### The Bronze notebook is a thin wrapper
+
+This is the whole Fabric notebook for one topic (`fabric/notebooks/nb_bronze_materials.py`, trimmed):
+
+```python
+# --- parameters cell: the pipeline overrides these ---
+TOPIC = "materials"; LAKE = "Tables"; LANDING = "Files/landing"; SHUFFLE_PARTITIONS = 16
+
+# --- run cell ---
+summary = loader.run(spark, Path(LANDING), LAKE, topics=(TOPIC,), discover=landing_discover(LANDING))
+result = summary[TOPIC]                       # {'files': 26, 'inserted': 23, 'duplicates': 1, 'quarantined': 2}
+exit_with(json.dumps(result))                 # the value the pipeline sees
+```
+
+The logic is the module `eventflow.bronze.loader`, unit-tested locally; the notebook only supplies parameters, a lakehouse
+path and a OneLake file lister. A tiny adapter (`common/storage.py`) turns a logical table name into either a local folder
+or `Tables/<name>`, so the identical code runs in both places.
 
 ### Spark turning point 1 — read whole files, and let Spark say when they arrived
 
@@ -150,11 +243,11 @@ and the bug — disappeared. That modification time is the *arrival time* the cu
 
 ### Guarantee 1 — re-reading never duplicates
 
-Inserts are `MERGE … WHEN NOT MATCHED THEN INSERT`, keyed on `(topic, event_id)`:
+Inserts are `MERGE … WHEN NOT MATCHED THEN INSERT`, keyed on the broker message id:
 
 ```python
 (DeltaTable.forPath(spark, bronze_path).alias("t")
-   .merge(new_rows.alias("s"), "t.topic = s.topic AND t.event_id = s.event_id")
+   .merge(new_rows.alias("s"), "t.event_id = s.event_id")
    .whenNotMatchedInsertAll()
    .execute())
 ```
@@ -172,25 +265,37 @@ rows with the same id inside one batch: both are "not matched", both get inserte
 with a window and a content hash:
 
 ```python
-first  = Window.partitionBy("env.id").orderBy("source_file_path")
+first  = Window.partitionBy("event_id").orderBy("source_file_path")
 ranked = good.withColumn("_rn", F.row_number().over(first))
 unique, extra = ranked.where("_rn = 1"), ranked.where("_rn > 1")          # first file wins
 
-winner = unique.select(F.col("env.id").alias("_id"), F.col("payload_sha256").alias("_sha"))
-conflict = (extra.join(winner, extra["env.id"] == winner["_id"])
+winner = unique.select(F.col("event_id").alias("_id"), F.col("payload_sha256").alias("_sha"))
+conflict = (extra.join(winner, extra["event_id"] == winner["_id"])
                  .where(F.col("payload_sha256") != F.col("_sha")))          # same id, different content
 ```
 
 Identical copies are *duplicates* (counted, skipped). Copies that differ are *conflicts* (quarantined). The same check
 runs against what Bronze already holds, so a redelivery next week is recognised too.
 
+**What exactly is hashed matters.** The first version hashed the whole file. Once the function started adding broker
+and run metadata, every redelivery differed in `delivery_count` and `ingested_at_utc`, so a harmless duplicate looked like
+a conflict. The hash now covers only what the *sender* said — its event header and its `data`:
+
+```python
+content = F.sha2(F.concat_ws("\u0001", F.get_json_object("raw", "$.source_metadata.event_envelope"),
+                                       F.get_json_object("raw", "$.data")), 256)
+```
+
+`get_json_object` re-serialises each sub-document compactly, so whitespace cannot change the hash either. A redelivery
+hashes the same; a changed business value does not.
+
 That `duplicates= 1` is scenario S3 — the broker redelivered a message. Same id, same payload hash: skipped, counted,
 not stored twice.
 
 ### Guarantee 2 — nothing is dropped silently
 
-Two other files in that run were **quarantined**: one truncated JSON, one envelope without an id. Each lands in
-`bronze_quarantine` with a reason (`MALFORMED_JSON`, `MISSING_EVENT_ID`). A third reason, `EVENT_ID_CONFLICT`, is the
+Two other files in that run were **quarantined**: one truncated JSON, one document without a broker message id. Each lands in
+`bronze_materials_quarantine` with a reason (`MALFORMED_JSON`, `MISSING_EVENT_ID`). A third reason, `EVENT_ID_CONFLICT`, is the
 interesting one: *same event id, different content*. Bronze keeps the first, quarantines the second and lets a human
 decide — it never overwrites history.
 
@@ -199,10 +304,10 @@ truncated file and got `MISSING_EVENT_ID`. In `PERMISSIVE` mode `from_json` retu
 struct, so "is the struct null?" never fires. Ask Spark to keep the raw text of anything it could not parse:
 
 ```python
-env = F.from_json("raw", ENVELOPE_SCHEMA,
-                  {"mode": "PERMISSIVE", "columnNameOfCorruptRecord": "_corrupt"})   # schema has a `_corrupt STRING`
+env = F.from_json("raw", ENVELOPE_SCHEMA,            # nested: source_metadata.service_bus / event_envelope, plus `_corrupt STRING`
+                  {"mode": "PERMISSIVE", "columnNameOfCorruptRecord": "_corrupt"})
 reason = (F.when(F.col("env._corrupt").isNotNull(), "MALFORMED_JSON")
-           .when(F.col("env.id").isNull(), "MISSING_EVENT_ID"))
+           .when(F.col("env.source_metadata.service_bus.message_id").isNull(), "MISSING_EVENT_ID"))
 ```
 
 ### Guarantee 3 — late files are found
@@ -261,12 +366,17 @@ reason Bronze can be trusted as the source of truth for replay.
 
 ```bash
 git checkout act-1-foundations
-make setup && make demo            # lands 36 events as 37 files, then runs every layer twice
+make setup && make demo            # lands 36 events as 37 files, then runs the hourly chain twice
 cat data/samples/S0.json           # the material's life above, as events
+ls fabric/notebooks fabric/pipelines   # the same logic as Fabric notebooks and pipeline definitions
 ```
 
+The second run of the chain finds nothing to do (`due silver=False …`) — that is the idle gate Part 5 builds on.
+
 The 14 scenarios (S0–S13) are reused in every later part: sparse updates in one hour, an explicit `null`, a key that is
-`0` in one event and `"00"` in the next.
+`0` in one event and `"00"` in the next. A second, **UAT-shaped dummy dataset** (`data/uat_replica/`: 20 materials, 10 products,
+10 hierarchies, about 70 translations) is generated from a structure-only plan measured on a real test feed — envelopes, sparse
+deltas, arrival delays and language ranks are real, every value is invented — and `make replica` runs it through the chain.
 
 ## Next
 

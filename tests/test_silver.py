@@ -10,7 +10,7 @@ pytest.importorskip("delta")
 from eventflow.bronze import loader
 from eventflow.generator.make_events import write_landing
 from eventflow.generator.scenarios import build
-from eventflow.ingestion.handler import Delivery, LocalFolderWriter, process
+from eventflow.ingestion.handler import LocalFolderWriter, process
 from eventflow.silver import engine
 
 pytestmark = pytest.mark.spark
@@ -126,8 +126,7 @@ def test_function_to_silver_end_to_end(spark, tmp_path):
     landing, lake = tmp_path / "landing", tmp_path / "lake"
     writer = LocalFolderWriter(landing)
     for event in build(["S0", "S1"]):
-        process(Delivery(event.topic, event.content().encode(), f"msg-{event.event_id}", event.arrival,
-                         broker_sequence=event.sequence), writer)
+        process(event.delivery(), writer)
     loader.run(spark, landing, lake, clock=lambda: int(datetime.now(timezone.utc).timestamp() * 1_000_000))
     engine.run(spark, lake)
     assert len(rows(spark, lake, "silver_materials")) == 6

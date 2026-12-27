@@ -9,6 +9,12 @@ from pathlib import Path
 from pyspark.sql import SparkSession
 
 
+def tune(spark: SparkSession, shuffle_partitions: int) -> None:
+    """Session settings a notebook applies at runtime (a Fabric session already exists, so no builder)."""
+    spark.conf.set("spark.sql.shuffle.partitions", str(shuffle_partitions))
+    spark.conf.set("spark.databricks.delta.properties.defaults.enableChangeDataFeed", "true")   # for tables created now
+
+
 def get_spark(app_name: str = "eventflow", shuffle_partitions: int = 4) -> SparkSession:
     os.environ.setdefault("PYSPARK_PYTHON", sys.executable)   # workers must use the driver's interpreter
     builder = (

@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from datetime import datetime, timezone
 
 import pytest
@@ -10,15 +11,19 @@ from eventflow.ingestion.handler import Delivery, LocalFolderWriter, process, ta
 ENQUEUED = datetime(2026, 1, 10, 9, 30, tzinfo=timezone.utc)
 
 
-def delivery_of(event, **kw):
-    return Delivery(topic=event.topic, body=event.content().encode(), message_id=f"msg-{event.event_id}",
-                    enqueued_time=kw.pop("enqueued_time", event.arrival), **kw)
+def delivery_of(event, delivery_count=1, **kw):
+    return replace(event.delivery(delivery_count), **kw)
 
 
-def test_payload_is_written_verbatim(tmp_path):
+def test_business_payload_and_sender_header_are_kept_intact_inside_the_wrapper(tmp_path):
     event = build(["S0"])[4]
     name = process(delivery_of(event), LocalFolderWriter(tmp_path))
-    assert (tmp_path / name).read_text() == event.content()
+    doc = json.loads((tmp_path / name).read_text())
+    assert doc["data"] == event.data
+    assert doc["source_metadata"]["event_envelope"] == {k: v for k, v in event.broker_body().items() if k != "data"}
+    bus = doc["source_metadata"]["service_bus"]
+    assert bus["message_id"] == event.event_id and bus["sequence_number"] == event.sequence
+    assert doc["ingestion_metadata"]["business_key"] == event.business_key
 
 
 def test_name_carries_key_time_sequence_and_event_id():
@@ -40,8 +45,8 @@ def test_same_delivery_maps_to_same_name_so_a_retry_overwrites(tmp_path):
 def test_redelivery_is_a_separate_file(tmp_path):
     event = build(["S3"])[0]
     writer = LocalFolderWriter(tmp_path)
-    process(delivery_of(event, delivery_count=1), writer)
-    second = process(delivery_of(event, delivery_count=2), writer)
+    process(delivery_of(event, 1), writer)
+    second = process(delivery_of(event, 2), writer)
     assert second.endswith("_d2.json")
     assert len(list(tmp_path.rglob("*.json"))) == 2
 

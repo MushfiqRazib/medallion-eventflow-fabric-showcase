@@ -1,0 +1,38 @@
+{
+  "properties": {
+    "parameters": {
+      "shuffle_partitions": {
+        "type": "int",
+        "defaultValue": 16
+      }
+    },
+    "activities": [
+      {
+        "name": "nb_assembly",
+        "type": "TridentNotebook",
+        "dependsOn": [],
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 120,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "notebookId": "00000000-0000-0000-0000-000000000000",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "sessionTag": "eventflow-hourly",
+          "parameters": {
+            "SHUFFLE_PARTITIONS": {
+              "value": {
+                "value": "@pipeline().parameters.shuffle_partitions",
+                "type": "Expression"
+              },
+              "type": "int"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -16,7 +16,7 @@ DEFAULT_SKEW_US = 5 * 60 * 1_000_000   # re-read 5 minutes behind the cursor; ME
 
 @dataclass(frozen=True)
 class LandedFile:
-    path: Path
+    path: Path | str       # a local file, or a OneLake / abfss path when listed from a Fabric notebook
     modified_us: int       # arrival time, epoch microseconds (a plain integer avoids timezone surprises)
 
 

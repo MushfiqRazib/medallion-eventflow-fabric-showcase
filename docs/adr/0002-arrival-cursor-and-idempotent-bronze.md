@@ -1,6 +1,6 @@
 # ADR-0002: Discover new raw files by arrival time, and make Bronze inserts idempotent
 
-- **Status:** Accepted
+- **Status:** Accepted; the Bronze key, hash and table layout are amended by ADR-0007
 - **Date:** 2026-01-12
 - **Deciders:** the platform team
 

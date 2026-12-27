@@ -9,13 +9,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
-from datetime import timedelta
 from pathlib import Path
 
-from eventflow.generator.scenarios import SCENARIOS, Event, build
+from eventflow.generator.scenarios import REDELIVERY_GAP, SCENARIOS, Event, build
 from eventflow.ingestion.blob_naming import blob_name
-
-REDELIVERY_GAP = timedelta(minutes=7)
 
 
 def write_landing(events: list[Event], root: Path) -> list[Path]:
@@ -29,7 +26,7 @@ def write_landing(events: list[Event], root: Path) -> list[Path]:
                              folder_time=folder_time, delivery=delivery)
             path = root / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(ev.content(), encoding="utf-8")
+            path.write_text(ev.content(delivery), encoding="utf-8")
             ts = arrival.timestamp()
             os.utime(path, (ts, ts))
             written.append(path)
@@ -58,12 +55,18 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--landing", type=Path, help="directory that plays the role of the blob container")
     ap.add_argument("--samples", type=Path, help="directory for readable per-scenario sample documents")
+    ap.add_argument("--replica", type=Path, help="build the UAT-shaped dummy dataset from this plan instead of the scenarios")
     ap.add_argument("--scenarios", help="comma list, e.g. S0,S1 (default: all)")
     ap.add_argument("--exclude", help="comma list of scenarios to skip")
     args = ap.parse_args()
 
     split = lambda v: [x.strip() for x in v.split(",") if x.strip()] if v else None
-    events = build(split(args.scenarios), split(args.exclude))
+    if args.replica:
+        from eventflow.generator.replica import build_replica, load_plan
+
+        events = build_replica(load_plan(args.replica))
+    else:
+        events = build(split(args.scenarios), split(args.exclude))
     if args.landing:
         files = write_landing(events, args.landing)
         print(f"{len(events)} events -> {len(files)} files under {args.landing}")

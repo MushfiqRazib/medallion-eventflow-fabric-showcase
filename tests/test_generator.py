@@ -1,3 +1,4 @@
+import json
 from datetime import timezone
 
 from eventflow.generator.make_events import write_landing
@@ -32,12 +33,18 @@ def test_landing_files_carry_arrival_time_as_mtime(tmp_path):
 
 def test_redelivery_lands_as_a_separate_file(tmp_path):
     files = write_landing(build(["S3"]), tmp_path)
-    assert len(files) == 2 and files[0].read_text() == files[1].read_text()
-    assert files[0].name != files[1].name
+    assert len(files) == 2 and files[0].name != files[1].name
+    first, second = (json.loads(f.read_text()) for f in files)
+    # same sender message, same business content; only the broker/function metadata differs
+    assert first["data"] == second["data"]
+    assert first["source_metadata"]["event_envelope"] == second["source_metadata"]["event_envelope"]
+    assert [d["source_metadata"]["service_bus"]["delivery_count"] for d in (first, second)] == [1, 2]
+    assert first["source_metadata"]["service_bus"]["message_id"] == second["source_metadata"]["service_bus"]["message_id"]
 
 
 def test_malformed_scenario_writes_unparsable_content(tmp_path):
     files = write_landing(build(["S5"]), tmp_path)
     contents = [f.read_text() for f in files]
     assert any(c.startswith("{ this is not json") for c in contents)
-    assert any('"id"' not in c for c in contents)
+    parsed = [json.loads(c) for c in contents if not c.startswith("{ this")]
+    assert any("message_id" not in p["source_metadata"]["service_bus"] for p in parsed)

@@ -10,8 +10,11 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from eventflow.ingestion.handler import Delivery, wrap
+
 T0 = datetime(2026, 1, 10, 8, 0, 0, tzinfo=timezone.utc)
 SOURCE = "acme-erp"
+REDELIVERY_GAP = timedelta(minutes=7)
 BASE_SEQUENCE = {"materials": 1000, "products": 2000, "hierarchy": 3000, "content": 4000}
 
 
@@ -29,9 +32,9 @@ class Event:
     scenario: str
     arrival_delay: timedelta = timedelta(seconds=30)
     folder_at_event_time: bool = False   # file lands in a folder as old as the event (late arrival)
-    online_marketable: bool | None = None  # envelope-level flag, not part of `data`
+    online_marketable: bool | None = None  # sender-header flag, not part of `data`
     raw: str | None = None                 # replaces the file content (malformed payloads)
-    omit_id: bool = False
+    omit_id: bool = False                  # the landed file has no broker message id (e.g. a hand-replayed file)
     deliveries: int = 1                    # >1 = the broker redelivers; each delivery is a separate file
     event_id: str = ""
     sequence: int = 0
@@ -41,23 +44,42 @@ class Event:
     def arrival(self) -> datetime:
         return self.time + self.arrival_delay
 
-    def envelope(self) -> dict[str, Any]:
-        env: dict[str, Any] = {
-            "id": self.event_id,
+    def broker_body(self) -> dict[str, Any]:
+        """What the sender publishes: a small event header plus the business payload."""
+        body: dict[str, Any] = {
+            "id": f"src-{self.event_id}",
+            "specversion": "1.0",
             "type": self.type,
             "source": SOURCE,
             "time": self.time.strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "sequence": self.sequence,
         }
         if self.online_marketable is not None:
-            env["onlineMarketable"] = self.online_marketable
-        if self.omit_id:
-            env.pop("id")
-        env["data"] = self.data
-        return env
+            body["onlineMarketable"] = self.online_marketable
+        body["data"] = self.data
+        return body
 
-    def content(self) -> str:
-        return self.raw if self.raw is not None else json.dumps(self.envelope(), ensure_ascii=False)
+    def delivery(self, number: int = 1) -> Delivery:
+        return Delivery(
+            topic=self.topic, body=json.dumps(self.broker_body(), ensure_ascii=False).encode(),
+            message_id=self.event_id, enqueued_time=self.arrival, delivery_count=number,
+            broker_sequence=self.sequence, correlation_id=f"corr-{self.event_id}",
+            ingested_at=self.arrival + (number - 1) * REDELIVERY_GAP,
+        )
+
+    def envelope(self) -> dict[str, Any]:
+        """The landed document: the broker message inside the metadata blocks (see `ingestion.handler.wrap`)."""
+        doc = json.loads(wrap(self.delivery()))
+        if self.omit_id:
+            doc["source_metadata"]["service_bus"].pop("message_id")
+        return doc
+
+    def content(self, delivery: int = 1) -> str:
+        if self.raw is not None:
+            return self.raw
+        doc = json.loads(wrap(self.delivery(delivery)))
+        if self.omit_id:
+            doc["source_metadata"]["service_bus"].pop("message_id")
+        return json.dumps(doc, ensure_ascii=False)
 
 
 # --------------------------------------------------------------------------- builders

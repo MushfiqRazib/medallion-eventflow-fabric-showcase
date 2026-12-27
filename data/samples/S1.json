@@ -5,11 +5,32 @@
   "events": [
     {
       "_note": "",
-      "id": "evt-0010",
-      "type": "material.created",
-      "source": "acme-erp",
-      "time": "2026-01-10T08:10:00Z",
-      "sequence": 1002,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0010",
+          "sequence_number": 1002,
+          "enqueued_time_utc": "2026-01-10T08:10:30+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0010",
+          "topic_name": "materials",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0010",
+          "specversion": "1.0",
+          "type": "material.created",
+          "source": "acme-erp",
+          "time": "2026-01-10T08:10:00Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T08:10:30+00:00",
+        "batch_window_start": "2026-01-10T08:00:00+00:00",
+        "batch_window_end": "2026-01-10T08:10:30+00:00",
+        "business_key": "M0000101",
+        "processing_node": "azure-function"
+      },
       "data": {
         "materialNumber": "M0000101",
         "materialType": "MAT",
@@ -38,11 +59,32 @@
     },
     {
       "_note": "",
-      "id": "evt-0015",
-      "type": "material.updated",
-      "source": "acme-erp",
-      "time": "2026-01-10T08:30:00Z",
-      "sequence": 1006,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0015",
+          "sequence_number": 1006,
+          "enqueued_time_utc": "2026-01-10T08:30:30+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0015",
+          "topic_name": "materials",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0015",
+          "specversion": "1.0",
+          "type": "material.updated",
+          "source": "acme-erp",
+          "time": "2026-01-10T08:30:00Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T08:30:30+00:00",
+        "batch_window_start": "2026-01-10T08:00:00+00:00",
+        "batch_window_end": "2026-01-10T08:30:30+00:00",
+        "business_key": "M0000101",
+        "processing_node": "azure-function"
+      },
       "data": {
         "materialNumber": "M0000101",
         "name": "Joint filler 5 kg (new recipe)"
@@ -50,11 +92,32 @@
     },
     {
       "_note": "",
-      "id": "evt-0016",
-      "type": "material.updated",
-      "source": "acme-erp",
-      "time": "2026-01-10T08:50:00Z",
-      "sequence": 1007,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0016",
+          "sequence_number": 1007,
+          "enqueued_time_utc": "2026-01-10T08:50:30+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0016",
+          "topic_name": "materials",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0016",
+          "specversion": "1.0",
+          "type": "material.updated",
+          "source": "acme-erp",
+          "time": "2026-01-10T08:50:00Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T08:50:30+00:00",
+        "batch_window_start": "2026-01-10T08:00:00+00:00",
+        "batch_window_end": "2026-01-10T08:50:30+00:00",
+        "business_key": "M0000101",
+        "processing_node": "azure-function"
+      },
       "data": {
         "materialNumber": "M0000101",
         "distributionChannels": [

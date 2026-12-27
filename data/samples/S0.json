@@ -5,11 +5,32 @@
   "events": [
     {
       "_note": "",
-      "id": "evt-0001",
-      "type": "hierarchy.created",
-      "source": "acme-erp",
-      "time": "2026-01-10T07:49:48Z",
-      "sequence": 3001,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0001",
+          "sequence_number": 3001,
+          "enqueued_time_utc": "2026-01-10T07:50:18+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0001",
+          "topic_name": "hierarchy",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0001",
+          "specversion": "1.0",
+          "type": "hierarchy.created",
+          "source": "acme-erp",
+          "time": "2026-01-10T07:49:48Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T07:50:18+00:00",
+        "batch_window_start": "2026-01-10T07:00:00+00:00",
+        "batch_window_end": "2026-01-10T07:50:18+00:00",
+        "business_key": "H01-20-300",
+        "processing_node": "azure-function"
+      },
       "data": {
         "id": "H01-20-300",
         "typeId": "H01",
@@ -19,11 +40,32 @@
     },
     {
       "_note": "",
-      "id": "evt-0002",
-      "type": "hierarchy.created",
-      "source": "acme-erp",
-      "time": "2026-01-10T07:49:48Z",
-      "sequence": 3002,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0002",
+          "sequence_number": 3002,
+          "enqueued_time_utc": "2026-01-10T07:50:18+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0002",
+          "topic_name": "hierarchy",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0002",
+          "specversion": "1.0",
+          "type": "hierarchy.created",
+          "source": "acme-erp",
+          "time": "2026-01-10T07:49:48Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T07:50:18+00:00",
+        "batch_window_start": "2026-01-10T07:00:00+00:00",
+        "batch_window_end": "2026-01-10T07:50:18+00:00",
+        "business_key": "H01-20-310",
+        "processing_node": "azure-function"
+      },
       "data": {
         "id": "H01-20-310",
         "typeId": "H01",
@@ -33,11 +75,32 @@
     },
     {
       "_note": "",
-      "id": "evt-0003",
-      "type": "product.created",
-      "source": "acme-erp",
-      "time": "2026-01-10T07:55:12Z",
-      "sequence": 2001,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0003",
+          "sequence_number": 2001,
+          "enqueued_time_utc": "2026-01-10T07:55:42+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0003",
+          "topic_name": "products",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0003",
+          "specversion": "1.0",
+          "type": "product.created",
+          "source": "acme-erp",
+          "time": "2026-01-10T07:55:12Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T07:55:42+00:00",
+        "batch_window_start": "2026-01-10T07:00:00+00:00",
+        "batch_window_end": "2026-01-10T07:55:42+00:00",
+        "business_key": "P-10045",
+        "processing_node": "azure-function"
+      },
       "data": {
         "productKey": "P-10045",
         "marketingHierarchyId": "H01-20-300",
@@ -46,11 +109,32 @@
     },
     {
       "_note": "",
-      "id": "evt-0004",
-      "type": "content.updated",
-      "source": "acme-erp",
-      "time": "2026-01-10T07:55:48Z",
-      "sequence": 4001,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0004",
+          "sequence_number": 4001,
+          "enqueued_time_utc": "2026-01-10T07:56:18+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0004",
+          "topic_name": "content",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0004",
+          "specversion": "1.0",
+          "type": "content.updated",
+          "source": "acme-erp",
+          "time": "2026-01-10T07:55:48Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T07:56:18+00:00",
+        "batch_window_start": "2026-01-10T07:00:00+00:00",
+        "batch_window_end": "2026-01-10T07:56:18+00:00",
+        "business_key": "ProductName-P-10045",
+        "processing_node": "azure-function"
+      },
       "data": {
         "id": "ProductName-P-10045",
         "type": "Product Name",
@@ -73,11 +157,32 @@
     },
     {
       "_note": "",
-      "id": "evt-0005",
-      "type": "content.updated",
-      "source": "acme-erp",
-      "time": "2026-01-10T07:56:24Z",
-      "sequence": 4002,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0005",
+          "sequence_number": 4002,
+          "enqueued_time_utc": "2026-01-10T07:56:54+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0005",
+          "topic_name": "content",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0005",
+          "specversion": "1.0",
+          "type": "content.updated",
+          "source": "acme-erp",
+          "time": "2026-01-10T07:56:24Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T07:56:54+00:00",
+        "batch_window_start": "2026-01-10T07:00:00+00:00",
+        "batch_window_end": "2026-01-10T07:56:54+00:00",
+        "business_key": "HierarchyType-H01",
+        "processing_node": "azure-function"
+      },
       "data": {
         "id": "HierarchyType-H01",
         "type": "Hierarchy Type",
@@ -96,11 +201,32 @@
     },
     {
       "_note": "",
-      "id": "evt-0006",
-      "type": "content.updated",
-      "source": "acme-erp",
-      "time": "2026-01-10T07:56:24Z",
-      "sequence": 4003,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0006",
+          "sequence_number": 4003,
+          "enqueued_time_utc": "2026-01-10T07:56:54+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0006",
+          "topic_name": "content",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0006",
+          "specversion": "1.0",
+          "type": "content.updated",
+          "source": "acme-erp",
+          "time": "2026-01-10T07:56:24Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T07:56:54+00:00",
+        "batch_window_start": "2026-01-10T07:00:00+00:00",
+        "batch_window_end": "2026-01-10T07:56:54+00:00",
+        "business_key": "HierarchyFamily-H01-20",
+        "processing_node": "azure-function"
+      },
       "data": {
         "id": "HierarchyFamily-H01-20",
         "type": "Hierarchy Family",
@@ -119,11 +245,32 @@
     },
     {
       "_note": "",
-      "id": "evt-0007",
-      "type": "content.updated",
-      "source": "acme-erp",
-      "time": "2026-01-10T07:56:24Z",
-      "sequence": 4004,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0007",
+          "sequence_number": 4004,
+          "enqueued_time_utc": "2026-01-10T07:56:54+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0007",
+          "topic_name": "content",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0007",
+          "specversion": "1.0",
+          "type": "content.updated",
+          "source": "acme-erp",
+          "time": "2026-01-10T07:56:24Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T07:56:54+00:00",
+        "batch_window_start": "2026-01-10T07:00:00+00:00",
+        "batch_window_end": "2026-01-10T07:56:54+00:00",
+        "business_key": "HierarchyGroup-H01-20-300",
+        "processing_node": "azure-function"
+      },
       "data": {
         "id": "HierarchyGroup-H01-20-300",
         "type": "Hierarchy Group",
@@ -142,11 +289,32 @@
     },
     {
       "_note": "",
-      "id": "evt-0008",
-      "type": "material.created",
-      "source": "acme-erp",
-      "time": "2026-01-10T08:00:00Z",
-      "sequence": 1001,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0008",
+          "sequence_number": 1001,
+          "enqueued_time_utc": "2026-01-10T08:00:30+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0008",
+          "topic_name": "materials",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0008",
+          "specversion": "1.0",
+          "type": "material.created",
+          "source": "acme-erp",
+          "time": "2026-01-10T08:00:00Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T08:00:30+00:00",
+        "batch_window_start": "2026-01-10T08:00:00+00:00",
+        "batch_window_end": "2026-01-10T08:00:30+00:00",
+        "business_key": "M0000100",
+        "processing_node": "azure-function"
+      },
       "data": {
         "materialNumber": "M0000100",
         "materialType": "MAT",
@@ -192,11 +360,32 @@
     },
     {
       "_note": "",
-      "id": "evt-0009",
-      "type": "content.updated",
-      "source": "acme-erp",
-      "time": "2026-01-10T08:05:00Z",
-      "sequence": 4005,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0009",
+          "sequence_number": 4005,
+          "enqueued_time_utc": "2026-01-10T08:05:30+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0009",
+          "topic_name": "content",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0009",
+          "specversion": "1.0",
+          "type": "content.updated",
+          "source": "acme-erp",
+          "time": "2026-01-10T08:05:00Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T08:05:30+00:00",
+        "batch_window_start": "2026-01-10T08:00:00+00:00",
+        "batch_window_end": "2026-01-10T08:05:30+00:00",
+        "business_key": "MaterialName-M0000100",
+        "processing_node": "azure-function"
+      },
       "data": {
         "id": "MaterialName-M0000100",
         "type": "Material Name",
@@ -219,11 +408,32 @@
     },
     {
       "_note": "",
-      "id": "evt-0017",
-      "type": "material.updated",
-      "source": "acme-erp",
-      "time": "2026-01-10T09:00:00Z",
-      "sequence": 1008,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0017",
+          "sequence_number": 1008,
+          "enqueued_time_utc": "2026-01-10T09:00:30+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0017",
+          "topic_name": "materials",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0017",
+          "specversion": "1.0",
+          "type": "material.updated",
+          "source": "acme-erp",
+          "time": "2026-01-10T09:00:00Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T09:00:30+00:00",
+        "batch_window_start": "2026-01-10T09:00:00+00:00",
+        "batch_window_end": "2026-01-10T09:00:30+00:00",
+        "business_key": "M0000100",
+        "processing_node": "azure-function"
+      },
       "data": {
         "materialNumber": "M0000100",
         "distributionChannels": [
@@ -237,11 +447,32 @@
     },
     {
       "_note": "",
-      "id": "evt-0029",
-      "type": "material.updated",
-      "source": "acme-erp",
-      "time": "2026-01-10T10:00:00Z",
-      "sequence": 1020,
+      "source_metadata": {
+        "service_bus": {
+          "message_id": "evt-0029",
+          "sequence_number": 1020,
+          "enqueued_time_utc": "2026-01-10T10:00:30+00:00",
+          "delivery_count": 1,
+          "content_type": "application/json",
+          "correlation_id": "corr-evt-0029",
+          "topic_name": "materials",
+          "subscription_name": "eventflow-ingestion"
+        },
+        "event_envelope": {
+          "id": "src-evt-0029",
+          "specversion": "1.0",
+          "type": "material.updated",
+          "source": "acme-erp",
+          "time": "2026-01-10T10:00:00Z"
+        }
+      },
+      "ingestion_metadata": {
+        "ingested_at_utc": "2026-01-10T10:00:30+00:00",
+        "batch_window_start": "2026-01-10T10:00:00+00:00",
+        "batch_window_end": "2026-01-10T10:00:30+00:00",
+        "business_key": "M0000100",
+        "processing_node": "azure-function"
+      },
       "data": {
         "materialNumber": "M0000100",
         "buildingGroup": null

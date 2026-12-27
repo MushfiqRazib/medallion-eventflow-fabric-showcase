@@ -2,7 +2,11 @@
 
 A **fictional, fully runnable** example of an event-driven Medallion architecture: change events from four topics
 land as raw files, then flow through **Bronze → Silver → Generic Gold → a consumer-specific data product** with
-Spark and Delta Lake. It accompanies the 4-part blog series *"A Medallion Architecture That Survived Go-Live"*.
+Spark and Delta Lake. It accompanies the 5-part blog series *"A Medallion Architecture That Survived Go-Live"*.
+
+The code runs locally, and the same modules run on **Microsoft Fabric**: thin notebooks (`fabric/notebooks/`) call them,
+and data pipelines (`fabric/pipelines/`) orchestrate the notebooks against one lakehouse. *Same logic, packaged for
+testing*: these are illustrative wrappers, not production notebooks.
 
 > The company ("Acme Building Supplies"), the downstream consumer ("Catalog Hub"), every key, name and number are
 > **invented**. The patterns come from production experience; no real data or system details are used.
@@ -21,12 +25,16 @@ flowchart LR
 | Fictional data + 14 scenarios | `src/eventflow/generator`, `data/samples` | done | 1 |
 | Raw-file naming + ingestion handler | `src/eventflow/ingestion` | **done, tested** | 1 |
 | Azure Function (Service Bus → Blob), 4 triggers | `ingestion/` | **done** (registration tested; deploy needs Azure) | 1 |
-| **Bronze** (arrival cursor, idempotent MERGE, quarantine) | `src/eventflow/bronze` | **done, tested** | 1 |
+| **Bronze** (one Delta table per topic, arrival cursor, idempotent MERGE, quarantine) | `src/eventflow/bronze` | **done, tested** | 1 |
 | **Silver** (config-driven, presence signal, Change Data Feed increments, rejects) | `src/eventflow/silver` | **done, tested** | 2 |
 | **Generic Gold** (fold of Silver history, presence-aware forward-fill) | `src/eventflow/gold` | **done, tested** | 2 |
 | **Assembly** (joins, unresolved-link ledger, translations from versioned reference data) | `src/eventflow/assembly`, `src/eventflow/reference` | **done, tested** | 2 |
 | Data product, full vs delta | — | planned | 3 |
-| Reliability, testing, infra, go-live | — | planned | 4 |
+| Reliability, testing | — | planned | 4 |
+| **Hourly chain** as code (due check, idle skip, parameters) | `src/eventflow/pipeline.py` | **done, tested** | 5 |
+| **Fabric** notebooks (14, generated) and pipeline definitions (5, sanitised) | `fabric/`, `src/eventflow/fabric*.py` | **done**; notebooks run locally in tests, Fabric-only code (`fabric.py`) is not executed here | 1–5 |
+| **UAT-shaped dummy dataset** (20 materials, 10 products, 10 hierarchies) | `data/uat_replica`, `generator/replica.py` | **done, tested** | 1–2 |
+| Infra, go-live, lessons | — | planned | 5 |
 
 ## Quick start
 
@@ -39,31 +47,33 @@ pip install -e ".[spark,dev]"
 python -m eventflow.generator.make_events --samples data/samples   # readable scenario documents
 python -m eventflow.generator.make_events --landing lake/landing   # write the "blob" landing zone
 python -m eventflow.reference.seed --lake lake/delta                # governed language mappings
-python -m eventflow.bronze.loader --landing lake/landing --lake lake/delta
-python -m eventflow.silver.engine --lake lake/delta
-python -m eventflow.gold.engine --lake lake/delta
-python -m eventflow.assembly.engine --lake lake/delta
+python -m eventflow.pipeline --landing lake/landing --lake lake/delta   # Bronze, due check, Silver, Generic Gold, assembly
 ```
 
-Or with `make`: `make setup`, `make test-fast` (no Spark), `make test`, `make demo`.
+Each layer also has its own CLI (`python -m eventflow.bronze.loader`, `.silver.engine`, `.gold.engine`, `.assembly.engine`).
+
+Or with `make`: `make setup`, `make test-fast` (no Spark), `make test`, `make demo`, `make replica` (the UAT-shaped dataset),
+`make fabric` (regenerate the Fabric notebooks and pipeline definitions).
 Behind a TLS-intercepting proxy Maven downloads can fail; run `make jars` once and the session uses those jars.
 
-Expected `make demo` output (second run inserts nothing — that is the point of idempotency):
+Expected `make demo` output (the second run finds nothing to do: idempotency plus the due check):
 
 ```
-materials  files= 26 inserted= 23 duplicates= 1 quarantined= 2
-products   files=  3 inserted=  3 duplicates= 0 quarantined= 0
+bronze        materials  files=26 inserted=23 duplicates=1 quarantined=2
+bronze        products   files=3 inserted=3 duplicates=0 quarantined=0
 ...
-materials  bronze_rows=23 rejects=1 silver_materials=22 silver_materials_channels=16 silver_materials_uoms=6
+due           silver=True generic_gold=True assembly=True
+silver        4 tables processed, 34 source rows
+generic_gold  7 tables processed, 70 source rows
+assembly      materials=12 open_unresolved_links=0
+--- second hour: nothing new ---
+bronze        materials  files=0 inserted=0 duplicates=0 quarantined=0
 ...
-gold_materials                   silver_rows=22 keys=12     # 22 events fold into 12 current-state rows
-...
-assembled materials=12 open_unresolved_links=0
-...
-materials  files=  0 inserted=  0 duplicates= 0 quarantined= 0
-materials  bronze_rows=0 skipped=True
-gold_materials                   silver_rows=0 skipped=True
+due           silver=False generic_gold=False assembly=False
+silver        not due: skipped
 ```
+
+`make replica` ends with `assembly materials=20 open_unresolved_links=1`: one product points at a hierarchy that never arrives.
 
 ## The scenarios
 
@@ -89,10 +99,18 @@ One scenario per failure mode taught in the series. Each is a small JSON documen
 ## Layout
 
 ```
-src/eventflow/generator/   scenarios.py (S0..S13) + make_events.py (CLI)
-src/eventflow/ingestion/   blob_naming.py (the file-name contract)
-src/eventflow/bronze/      discovery.py (arrival cursor) + loader.py (Spark/Delta)
-src/eventflow/common/      local Spark + Delta session
+src/eventflow/generator/   scenarios.py (S0..S13), replica.py (UAT-shaped dummy data) + make_events.py (CLI)
+src/eventflow/ingestion/   blob_naming.py (file-name contract) + handler.py (message -> wrapped raw file)
+src/eventflow/bronze/      discovery.py (arrival cursor) + loader.py (one Delta table per topic)
+src/eventflow/silver/      spec.py (configuration) + engine.py
+src/eventflow/gold/        engine.py (fold of Silver history)
+src/eventflow/assembly/    engine.py (joins, unresolved-link ledger)
+src/eventflow/pipeline.py  the hourly chain: due check, idle skip, parameters
+src/eventflow/common/      local Spark + Delta session; storage.py (logical table -> local path or Fabric Tables/)
+src/eventflow/fabric*.py   Fabric-only helpers; generators for the notebooks and pipeline definitions
+fabric/notebooks/          14 Fabric-format notebooks (generated, thin wrappers)
+fabric/pipelines/          5 sanitised pipeline definitions (generated)
+data/uat_replica/          structure-only plan for the UAT-shaped dummy dataset
 tests/                     one test per behaviour; `-m spark` tests start a local Spark
 docs/                      architecture.md and ADRs
 blog/                      the article drafts
@@ -100,16 +118,17 @@ blog/                      the article drafts
 
 ## Design notes
 
-* **Bronze is boring on purpose**: append-only, raw payload kept verbatim, one row per `(topic, event_id)`.
-* **Nothing is lost silently**: unreadable or conflicting files go to `bronze_quarantine` with a reason.
+* **Bronze is boring on purpose**: append-only, the landed document kept verbatim, one row per broker message, one table per topic.
+* **Nothing is lost silently**: unreadable or conflicting files go to `bronze_<topic>_quarantine` with a reason.
 * **Discovery uses arrival time, not folder dates** — see `docs/adr/0002-…` and `tests/test_discovery.py`.
 * Decisions are recorded as ADRs in `docs/adr/` (append-only; superseded, never rewritten).
 
 ## Series
 
 1. *Foundations: architecture, ingestion, Bronze* — `blog/01-act-1-foundations.md` (tag `act-1-foundations`)
-2. *Modeling the truth: Silver, Generic Gold, assembly* — planned
+2. *Modeling the truth: Silver, Generic Gold, assembly* — `blog/02-act-2-modeling-the-truth.md` (tag `act-2-modeling-the-truth`)
 3. *Serving a consumer: the data product, full vs delta* — planned
-4. *Running it for real: reliability, testing, go-live, lessons* — planned
+4. *Reliability and testing* — planned
+5. *The pipeline chain: orchestration, infrastructure, go-live, lessons* — planned
 
 Licence: MIT.

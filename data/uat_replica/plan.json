@@ -1,0 +1,2154 @@
+{
+ "version": 1,
+ "note": "structure only; values are invented by the generator",
+ "materials": [
+  {
+   "ref": "m01",
+   "product": "p01",
+   "events": [
+    {
+     "at_min": 0,
+     "fields": [
+      "materialType",
+      "productKey",
+      "unitsOfMeasurement",
+      "distributionChannels"
+     ],
+     "clears": [
+      "buildingGroup"
+     ],
+     "channels": [
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": true
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 2,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 35
+    },
+    {
+     "at_min": 480,
+     "fields": [
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": false,
+       "plant": true
+      }
+     ],
+     "alt_uoms": 0,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 55
+    }
+   ]
+  },
+  {
+   "ref": "m02",
+   "product": "p02",
+   "events": [
+    {
+     "at_min": 17,
+     "fields": [
+      "materialType",
+      "productKey",
+      "unitsOfMeasurement",
+      "buildingGroup",
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "2000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "2000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 2,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 50
+    },
+    {
+     "at_min": 497,
+     "fields": [
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "2000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 0,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 60
+    },
+    {
+     "at_min": 977,
+     "fields": [],
+     "clears": [],
+     "channels": [],
+     "alt_uoms": 0,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 45
+    }
+   ]
+  },
+  {
+   "ref": "m03",
+   "product": "p03",
+   "events": [
+    {
+     "at_min": 34,
+     "fields": [
+      "materialType",
+      "productKey",
+      "unitsOfMeasurement",
+      "buildingGroup",
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": false,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 1,
+     "is_active": null,
+     "online_marketable": false,
+     "delivery_count": 1,
+     "arrival_delay_min": 360
+    },
+    {
+     "at_min": 214,
+     "fields": [],
+     "clears": [],
+     "channels": [],
+     "alt_uoms": 0,
+     "is_active": null,
+     "online_marketable": false,
+     "delivery_count": 1,
+     "arrival_delay_min": 360
+    }
+   ]
+  },
+  {
+   "ref": "m04",
+   "product": "p04",
+   "events": [
+    {
+     "at_min": 51,
+     "fields": [
+      "materialType",
+      "productKey",
+      "unitsOfMeasurement",
+      "buildingGroup",
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 2,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 10
+    },
+    {
+     "at_min": 531,
+     "fields": [
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": true
+      }
+     ],
+     "alt_uoms": 0,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 35
+    }
+   ]
+  },
+  {
+   "ref": "m05",
+   "product": "p05",
+   "events": [
+    {
+     "at_min": 68,
+     "fields": [
+      "materialType",
+      "isActive",
+      "name",
+      "productKey",
+      "unitsOfMeasurement",
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": true,
+       "plant": false
+      },
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": true,
+       "plant": false
+      },
+      {
+       "org": "2000",
+       "id_style": "str2",
+       "marketable": false,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 2,
+     "is_active": true,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 60
+    },
+    {
+     "at_min": 548,
+     "fields": [
+      "unitsOfMeasurement",
+      "distributionChannels"
+     ],
+     "clears": [
+      "productKey"
+     ],
+     "channels": [
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": true,
+       "plant": false
+      },
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": true,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 1,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 20
+    },
+    {
+     "at_min": 1028,
+     "fields": [],
+     "clears": [],
+     "channels": [],
+     "alt_uoms": 0,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 55
+    }
+   ]
+  },
+  {
+   "ref": "m06",
+   "product": "p06",
+   "events": [
+    {
+     "at_min": 85,
+     "fields": [
+      "materialType",
+      "isActive",
+      "name",
+      "productKey",
+      "unitsOfMeasurement",
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": false,
+       "plant": false
+      },
+      {
+       "org": "2000",
+       "id_style": "str2",
+       "marketable": false,
+       "plant": false
+      },
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": false,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 2,
+     "is_active": true,
+     "online_marketable": false,
+     "delivery_count": 1,
+     "arrival_delay_min": 0
+    },
+    {
+     "at_min": 565,
+     "fields": [],
+     "clears": [],
+     "channels": [],
+     "alt_uoms": 0,
+     "is_active": null,
+     "online_marketable": false,
+     "delivery_count": 1,
+     "arrival_delay_min": 360
+    }
+   ]
+  },
+  {
+   "ref": "m07",
+   "product": "p07",
+   "events": [
+    {
+     "at_min": 102,
+     "fields": [
+      "materialType",
+      "productKey",
+      "unitsOfMeasurement",
+      "buildingGroup",
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "2000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": false,
+       "plant": false
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "2000",
+       "id_style": "str2",
+       "marketable": true,
+       "plant": false
+      },
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": true,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 2,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 55
+    },
+    {
+     "at_min": 582,
+     "fields": [],
+     "clears": [],
+     "channels": [],
+     "alt_uoms": 0,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 50
+    }
+   ]
+  },
+  {
+   "ref": "m08",
+   "product": "p08",
+   "events": [
+    {
+     "at_min": 119,
+     "fields": [
+      "materialType",
+      "productKey",
+      "unitsOfMeasurement",
+      "buildingGroup",
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "2000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 2,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 60
+    },
+    {
+     "at_min": 599,
+     "fields": [
+      "materialType",
+      "productKey",
+      "unitsOfMeasurement",
+      "buildingGroup",
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "2000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 2,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 10
+    }
+   ]
+  },
+  {
+   "ref": "m09",
+   "product": "p09",
+   "events": [
+    {
+     "at_min": 136,
+     "fields": [
+      "materialType",
+      "productKey",
+      "unitsOfMeasurement",
+      "buildingGroup",
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 1,
+     "is_active": null,
+     "online_marketable": false,
+     "delivery_count": 1,
+     "arrival_delay_min": 60
+    }
+   ]
+  },
+  {
+   "ref": "m10",
+   "product": "p10",
+   "events": [
+    {
+     "at_min": 153,
+     "fields": [
+      "materialType",
+      "productKey",
+      "unitsOfMeasurement",
+      "buildingGroup",
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "2000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "2000",
+       "id_style": "str2",
+       "marketable": false,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 2,
+     "is_active": null,
+     "online_marketable": false,
+     "delivery_count": 1,
+     "arrival_delay_min": 30
+    },
+    {
+     "at_min": 633,
+     "fields": [
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 0,
+     "is_active": null,
+     "online_marketable": false,
+     "delivery_count": 1,
+     "arrival_delay_min": 55
+    }
+   ]
+  },
+  {
+   "ref": "m11",
+   "product": "p01",
+   "events": [
+    {
+     "at_min": 170,
+     "fields": [
+      "materialType",
+      "productKey",
+      "unitsOfMeasurement",
+      "distributionChannels"
+     ],
+     "clears": [
+      "buildingGroup"
+     ],
+     "channels": [
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": true
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 2,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 35
+    },
+    {
+     "at_min": 650,
+     "fields": [
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": false,
+       "plant": true
+      }
+     ],
+     "alt_uoms": 0,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 55
+    }
+   ]
+  },
+  {
+   "ref": "m12",
+   "product": "p01",
+   "events": [
+    {
+     "at_min": 187,
+     "fields": [
+      "materialType",
+      "productKey",
+      "unitsOfMeasurement",
+      "distributionChannels"
+     ],
+     "clears": [
+      "buildingGroup"
+     ],
+     "channels": [
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": true
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 2,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 30
+    },
+    {
+     "at_min": 667,
+     "fields": [
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": false,
+       "plant": true
+      }
+     ],
+     "alt_uoms": 0,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 55
+    }
+   ]
+  },
+  {
+   "ref": "m13",
+   "product": "p01",
+   "events": [
+    {
+     "at_min": 204,
+     "fields": [
+      "materialType",
+      "productKey",
+      "unitsOfMeasurement",
+      "distributionChannels"
+     ],
+     "clears": [
+      "buildingGroup"
+     ],
+     "channels": [
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": true
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 2,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 35
+    },
+    {
+     "at_min": 684,
+     "fields": [
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": false,
+       "plant": true
+      }
+     ],
+     "alt_uoms": 0,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 55
+    }
+   ]
+  },
+  {
+   "ref": "m14",
+   "product": "p01",
+   "events": [
+    {
+     "at_min": 221,
+     "fields": [
+      "materialType",
+      "productKey",
+      "unitsOfMeasurement",
+      "distributionChannels"
+     ],
+     "clears": [
+      "buildingGroup"
+     ],
+     "channels": [
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": true
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 2,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 35
+    },
+    {
+     "at_min": 701,
+     "fields": [
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": false,
+       "plant": true
+      }
+     ],
+     "alt_uoms": 0,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 55
+    }
+   ]
+  },
+  {
+   "ref": "m15",
+   "product": "p01",
+   "events": [
+    {
+     "at_min": 238,
+     "fields": [
+      "materialType",
+      "productKey",
+      "unitsOfMeasurement",
+      "distributionChannels"
+     ],
+     "clears": [
+      "buildingGroup"
+     ],
+     "channels": [
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": true
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 2,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 35
+    },
+    {
+     "at_min": 718,
+     "fields": [
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": false,
+       "plant": true
+      }
+     ],
+     "alt_uoms": 0,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 55
+    }
+   ]
+  },
+  {
+   "ref": "m16",
+   "product": "p07",
+   "events": [
+    {
+     "at_min": 255,
+     "fields": [
+      "materialType",
+      "productKey",
+      "unitsOfMeasurement",
+      "buildingGroup",
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "2000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "2000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": false,
+       "plant": false
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": false,
+       "plant": false
+      },
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": true,
+       "plant": false
+      },
+      {
+       "org": "2000",
+       "id_style": "str2",
+       "marketable": false,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 2,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 55
+    },
+    {
+     "at_min": 735,
+     "fields": [],
+     "clears": [],
+     "channels": [],
+     "alt_uoms": 0,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 50
+    }
+   ]
+  },
+  {
+   "ref": "m17",
+   "product": "p07",
+   "events": [
+    {
+     "at_min": 272,
+     "fields": [
+      "materialType",
+      "productKey",
+      "unitsOfMeasurement",
+      "buildingGroup",
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": false,
+       "plant": false
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": true,
+       "plant": false
+      },
+      {
+       "org": "2000",
+       "id_style": "str2",
+       "marketable": true,
+       "plant": false
+      },
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": true,
+       "plant": false
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": true,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 2,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 50
+    },
+    {
+     "at_min": 752,
+     "fields": [],
+     "clears": [],
+     "channels": [],
+     "alt_uoms": 0,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 50
+    }
+   ]
+  },
+  {
+   "ref": "m18",
+   "product": "p07",
+   "events": [
+    {
+     "at_min": 289,
+     "fields": [
+      "materialType",
+      "productKey",
+      "unitsOfMeasurement",
+      "buildingGroup",
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": false,
+       "plant": false
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": true,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 2,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 50
+    },
+    {
+     "at_min": 769,
+     "fields": [],
+     "clears": [],
+     "channels": [],
+     "alt_uoms": 0,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 50
+    }
+   ]
+  },
+  {
+   "ref": "m19",
+   "product": "p07",
+   "events": [
+    {
+     "at_min": 306,
+     "fields": [
+      "materialType",
+      "productKey",
+      "unitsOfMeasurement",
+      "buildingGroup",
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "2000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": false,
+       "plant": false
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "4000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "2000",
+       "id_style": "str2",
+       "marketable": true,
+       "plant": false
+      },
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": true,
+       "plant": false
+      },
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": false,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 2,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 55
+    },
+    {
+     "at_min": 786,
+     "fields": [],
+     "clears": [],
+     "channels": [],
+     "alt_uoms": 0,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 50
+    }
+   ]
+  },
+  {
+   "ref": "m20",
+   "product": "p07",
+   "events": [
+    {
+     "at_min": 323,
+     "fields": [
+      "materialType",
+      "productKey",
+      "unitsOfMeasurement",
+      "buildingGroup",
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 2,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 10
+    },
+    {
+     "at_min": 803,
+     "fields": [
+      "materialType",
+      "productKey",
+      "unitsOfMeasurement",
+      "buildingGroup",
+      "distributionChannels"
+     ],
+     "clears": [],
+     "channels": [
+      {
+       "org": "3000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      },
+      {
+       "org": "1000",
+       "id_style": "str2",
+       "marketable": null,
+       "plant": false
+      }
+     ],
+     "alt_uoms": 2,
+     "is_active": null,
+     "online_marketable": true,
+     "delivery_count": 1,
+     "arrival_delay_min": 10
+    }
+   ]
+  }
+ ],
+ "products": [
+  {
+   "ref": "p01",
+   "hierarchy": "h01",
+   "events": 1
+  },
+  {
+   "ref": "p02",
+   "hierarchy": "h02",
+   "events": 1
+  },
+  {
+   "ref": "p03",
+   "hierarchy": "h03",
+   "events": 1
+  },
+  {
+   "ref": "p04",
+   "hierarchy": "h04",
+   "events": 1
+  },
+  {
+   "ref": "p05",
+   "hierarchy": "h05",
+   "events": 1
+  },
+  {
+   "ref": "p06",
+   "hierarchy": "h06",
+   "events": 1
+  },
+  {
+   "ref": "p07",
+   "hierarchy": "h07",
+   "events": 1
+  },
+  {
+   "ref": "p08",
+   "hierarchy": "h08",
+   "events": 1
+  },
+  {
+   "ref": "p09",
+   "hierarchy": "h09",
+   "events": 1
+  },
+  {
+   "ref": "p10",
+   "hierarchy": "h10",
+   "events": 1
+  }
+ ],
+ "hierarchies": [
+  {
+   "ref": "h01"
+  },
+  {
+   "ref": "h02"
+  },
+  {
+   "ref": "h03"
+  },
+  {
+   "ref": "h04"
+  },
+  {
+   "ref": "h05"
+  },
+  {
+   "ref": "h06"
+  },
+  {
+   "ref": "h07"
+  },
+  {
+   "ref": "h08"
+  },
+  {
+   "ref": "h09"
+  },
+  {
+   "ref": "h10"
+  }
+ ],
+ "content": [
+  {
+   "entity": "material:m01",
+   "ctype": "Material Name",
+   "events": [
+    {
+     "at_min": 5,
+     "langs": [
+      "DE",
+      "EN",
+      "FR",
+      "GB",
+      "NL",
+      "XX"
+     ]
+    },
+    {
+     "at_min": 5,
+     "langs": []
+    },
+    {
+     "at_min": 485,
+     "langs": []
+    },
+    {
+     "at_min": 490,
+     "langs": []
+    }
+   ]
+  },
+  {
+   "entity": "material:m04",
+   "ctype": "Material Name",
+   "events": [
+    {
+     "at_min": 56,
+     "langs": [
+      "DE",
+      "EN",
+      "FR",
+      "GB",
+      "NL",
+      "XX"
+     ]
+    },
+    {
+     "at_min": 56,
+     "langs": []
+    }
+   ]
+  },
+  {
+   "entity": "material:m05",
+   "ctype": "Material Name",
+   "events": [
+    {
+     "at_min": 73,
+     "langs": [
+      "DE",
+      "EN",
+      "FR",
+      "GB",
+      "NL",
+      "XX"
+     ]
+    },
+    {
+     "at_min": 73,
+     "langs": []
+    }
+   ]
+  },
+  {
+   "entity": "material:m11",
+   "ctype": "Material Name",
+   "events": [
+    {
+     "at_min": 175,
+     "langs": [
+      "DE",
+      "EN",
+      "FR",
+      "GB",
+      "NL",
+      "XX"
+     ]
+    },
+    {
+     "at_min": 175,
+     "langs": []
+    },
+    {
+     "at_min": 655,
+     "langs": []
+    },
+    {
+     "at_min": 660,
+     "langs": []
+    }
+   ]
+  },
+  {
+   "entity": "material:m12",
+   "ctype": "Material Name",
+   "events": [
+    {
+     "at_min": 192,
+     "langs": [
+      "DE",
+      "EN",
+      "FR",
+      "GB",
+      "NL",
+      "XX"
+     ]
+    },
+    {
+     "at_min": 192,
+     "langs": []
+    },
+    {
+     "at_min": 672,
+     "langs": []
+    },
+    {
+     "at_min": 677,
+     "langs": []
+    }
+   ]
+  },
+  {
+   "entity": "material:m13",
+   "ctype": "Material Name",
+   "events": [
+    {
+     "at_min": 209,
+     "langs": [
+      "DE",
+      "EN",
+      "FR",
+      "GB",
+      "NL",
+      "XX"
+     ]
+    },
+    {
+     "at_min": 209,
+     "langs": []
+    },
+    {
+     "at_min": 689,
+     "langs": []
+    },
+    {
+     "at_min": 694,
+     "langs": []
+    }
+   ]
+  },
+  {
+   "entity": "material:m14",
+   "ctype": "Material Name",
+   "events": [
+    {
+     "at_min": 226,
+     "langs": [
+      "DE",
+      "EN",
+      "FR",
+      "GB",
+      "NL",
+      "XX"
+     ]
+    },
+    {
+     "at_min": 226,
+     "langs": []
+    },
+    {
+     "at_min": 706,
+     "langs": []
+    },
+    {
+     "at_min": 711,
+     "langs": []
+    }
+   ]
+  },
+  {
+   "entity": "material:m15",
+   "ctype": "Material Name",
+   "events": [
+    {
+     "at_min": 243,
+     "langs": [
+      "DE",
+      "EN",
+      "FR",
+      "GB",
+      "NL",
+      "XX"
+     ]
+    },
+    {
+     "at_min": 243,
+     "langs": []
+    },
+    {
+     "at_min": 723,
+     "langs": []
+    },
+    {
+     "at_min": 728,
+     "langs": []
+    }
+   ]
+  },
+  {
+   "entity": "product:p01",
+   "ctype": "Product Name",
+   "events": [
+    {
+     "at_min": -20,
+     "langs": [
+      "XX"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "product:p02",
+   "ctype": "Product Name",
+   "events": [
+    {
+     "at_min": -20,
+     "langs": [
+      "XX"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "product:p03",
+   "ctype": "Product Name",
+   "events": [
+    {
+     "at_min": -20,
+     "langs": [
+      "XX"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "product:p04",
+   "ctype": "Product Name",
+   "events": [
+    {
+     "at_min": -20,
+     "langs": [
+      "XX"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "product:p05",
+   "ctype": "Product Name",
+   "events": [
+    {
+     "at_min": -20,
+     "langs": [
+      "XX"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "product:p06",
+   "ctype": "Product Name",
+   "events": [
+    {
+     "at_min": -20,
+     "langs": [
+      "XX"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "product:p07",
+   "ctype": "Product Name",
+   "events": [
+    {
+     "at_min": -20,
+     "langs": [
+      "XX"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "product:p08",
+   "ctype": "Product Name",
+   "events": [
+    {
+     "at_min": -20,
+     "langs": [
+      "XX"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "product:p09",
+   "ctype": "Product Name",
+   "events": [
+    {
+     "at_min": -20,
+     "langs": [
+      "XX"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "product:p10",
+   "ctype": "Product Name",
+   "events": [
+    {
+     "at_min": -20,
+     "langs": [
+      "XX"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h01",
+   "ctype": "Hierarchy Type",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h01",
+   "ctype": "Hierarchy Family",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h01",
+   "ctype": "Hierarchy Group",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h02",
+   "ctype": "Hierarchy Type",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h02",
+   "ctype": "Hierarchy Family",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h02",
+   "ctype": "Hierarchy Group",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h03",
+   "ctype": "Hierarchy Type",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h03",
+   "ctype": "Hierarchy Family",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h03",
+   "ctype": "Hierarchy Group",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h04",
+   "ctype": "Hierarchy Type",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h04",
+   "ctype": "Hierarchy Family",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h04",
+   "ctype": "Hierarchy Group",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h05",
+   "ctype": "Hierarchy Type",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h05",
+   "ctype": "Hierarchy Family",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h05",
+   "ctype": "Hierarchy Group",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h06",
+   "ctype": "Hierarchy Type",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h06",
+   "ctype": "Hierarchy Family",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h06",
+   "ctype": "Hierarchy Group",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h07",
+   "ctype": "Hierarchy Type",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h07",
+   "ctype": "Hierarchy Family",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h07",
+   "ctype": "Hierarchy Group",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h08",
+   "ctype": "Hierarchy Type",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h08",
+   "ctype": "Hierarchy Family",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h08",
+   "ctype": "Hierarchy Group",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h09",
+   "ctype": "Hierarchy Type",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h09",
+   "ctype": "Hierarchy Family",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h09",
+   "ctype": "Hierarchy Group",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h10",
+   "ctype": "Hierarchy Type",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h10",
+   "ctype": "Hierarchy Family",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  },
+  {
+   "entity": "hierarchy:h10",
+   "ctype": "Hierarchy Group",
+   "events": [
+    {
+     "at_min": -30,
+     "langs": [
+      "EN",
+      "DE"
+     ]
+    }
+   ]
+  }
+ ]
+}

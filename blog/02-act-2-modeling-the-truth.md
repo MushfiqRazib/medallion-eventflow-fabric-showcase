@@ -1,12 +1,12 @@
 # Modeling the truth: Silver, Generic Gold, and why a null is not a missing field
 
-**Part 2 of 4 · Act II: Modeling the truth · A Medallion architecture that survived go-live**
+**Part 2 of 5 · Act II: Modeling the truth · A Medallion architecture that survived go-live**
 *Silver that remembers what each event carried, Generic Gold that accumulates sparse deltas, and joining four topics that never arrive together.*
 
 > Fictional data throughout. Code: `github.com/<you>/medallion-eventflow-showcase` · tag `act-2-modeling-the-truth`.
 > **Status of this draft:** all three sections are written and backed by tests; diagrams still to export.
 
-**The series:** 1 Foundations · **2 Modeling the truth** · 3 Serving a consumer · 4 Running it for real.
+**The series:** 1 Foundations · **2 Modeling the truth** · 3 Serving a consumer · 4 Reliability and testing · 5 The pipeline chain.
 
 ---
 
@@ -134,7 +134,7 @@ channel's `onlineMarketable` is *omitted*, not cleared. Gold will rely on that.
 How does Silver know what is new in Bronze? The tempting answer is `event_ts > last_ts`, and it is wrong: a file whose
 event time is 09:05 can reach Bronze at 13:05 and the filter has long moved past it.
 
-Silver instead stores the **last Bronze table version** it processed and reads exactly the inserts committed after it:
+Silver instead stores the **last Bronze table version** it processed (per topic: each topic has its own Bronze table) and reads exactly the inserts committed after it:
 
 ```python
 spark.read.format("delta").option("readChangeFeed", "true")
@@ -157,9 +157,30 @@ so nothing is lost and nothing masks anything else:
 
 | Where | What lands there |
 |---|---|
-| `bronze_quarantine` | cannot even be read (bad JSON, no event id, conflicting duplicate) |
+| `bronze_<topic>_quarantine` | cannot even be read (bad JSON, no broker message id, conflicting duplicate) |
 | `silver_rejects` | readable but unusable (no business key) |
 | Silver tables | usable |
+
+### In Fabric: four Silver notebooks, one Silver pipeline
+
+Silver runs as `nb_silver_materials`, `nb_silver_products`, `nb_silver_hierarchy` and `nb_silver_content`, chained by the
+`pl_silver` pipeline. Each notebook is the same few lines with a different `TOPIC` parameter:
+
+```python
+summary = engine.run(spark, LAKE, topics=(TOPIC,))        # reads bronze_<topic> by commit, writes silver_<topic> (+ children)
+result = summary.get(TOPIC, {})                           # {'bronze_rows': 41, 'silver_materials': 41, ...}
+```
+
+Three Fabric details are worth knowing:
+
+- **Change Data Feed must exist when the table is created.** The session sets the Delta default
+  (`spark.databricks.delta.properties.defaults.enableChangeDataFeed`) before the first write, so every new Bronze and Silver table
+  can be read by commit. (Turning it on later only helps commits made after that.)
+- **Sequential notebooks can share one Spark session.** All notebook activities carry the same *session tag*
+  (`eventflow-hourly`) and use the same Environment, so the second and later notebooks skip Spark start-up. Parallel branches
+  beyond the high-concurrency limit queue instead.
+- **A `*_control` table is the association between layers.** `silver_control` holds one row per topic: the Bronze version
+  Silver last finished. It is also what the due check compares against (Part 5).
 
 ### Trade-offs we accepted in Silver
 
@@ -268,6 +289,14 @@ On the demo data one run folds **22 Silver material events into 12 Gold rows**; 
 gold_materials    silver_rows=22 keys=12
 gold_materials    silver_rows=0 skipped=True
 ```
+
+### In Fabric: Generic Gold and assembly notebooks
+
+`nb_generic_gold_<topic>` ×4 (pipeline `pl_generic_gold`) call `engine.run(spark, LAKE, topics=(TOPIC,))`; each Silver table has a
+Gold twin (`silver_materials` → `gold_materials`, children likewise) and `gold_control` remembers the Silver version per
+entity. `nb_assembly` (pipeline `pl_assembly`) then writes `assembled_materials` and the `gold_unresolved_links` ledger.
+Because the layers are linked by table versions, the pipeline never passes data between notebooks — only parameters in,
+a small JSON summary out (`notebook.exit`), and every notebook can be re-run alone.
 
 ### Trade-offs we accepted in Gold
 
@@ -400,8 +429,16 @@ summarises, and a full rebuild makes the table a pure function of Gold: no drift
 
 ```bash
 git checkout act-2-modeling-the-truth
-make setup && make demo          # Bronze, Silver, Gold and assembly, twice
+make setup && make demo          # the hourly chain (Bronze, due check, Silver, Gold, assembly), twice
+make replica                     # the UAT-shaped dummy dataset: 20 materials, 10 products, 10 hierarchies
 ```
+
+The replica run ends with `assembly materials=20 open_unresolved_links=1`: one product points at a hierarchy that never
+arrives, so its material stays in the ledger — visible, not hidden. (A second product arrives hours after its material and
+resolves on a later hour; `tests/test_replica.py` asserts both.)
+
+In Fabric the layers of this article are `nb_silver_*`, `nb_generic_gold_*` and `nb_assembly`, orchestrated by `pl_silver`,
+`pl_generic_gold` and `pl_assembly` (`fabric/pipelines/`).
 
 ## Next
 
