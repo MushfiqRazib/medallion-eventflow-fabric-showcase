@@ -1,0 +1,20 @@
+flowchart LR
+    LA["nb_lock_acquire"]:::nb --> IL{"If lock acquired"}:::if
+    subgraph CH["Inside the lock"]
+        direction TB
+        P1["Invoke pl_bronze<br/>(4 notebooks)"]:::pl --> DF["nb_due_flags"]:::nb
+        DF --> RF["Refresh SQL analytics endpoint"]:::web --> LK["Lookup_Due"]:::web
+        LK --> I1["If silver_due<br/>Invoke pl_silver"]:::if
+        I1 --> I2["If generic_gold_due<br/>Invoke pl_generic_gold"]:::if
+        I2 --> I3["If assembly_due<br/>Invoke pl_assembly"]:::if
+        I3 --> I4["If data_product_due<br/>Invoke pl_data_product"]:::if
+        I4 --> I5["If run_quick_checks<br/>nb_health_checks"]:::if
+    end
+    IL -->|"yes"| P1
+    IL -.->|"succeeded, failed or skipped"| LR["nb_lock_release<br/>(owner-checked)"]:::nb
+    IL -.->|"failed"| FL["Fail_if_chain_failed<br/>(keeps the run red)"]:::fail
+    classDef nb fill:#e8f0fe,stroke:#0072C6;
+    classDef pl fill:#e6f4ea,stroke:#1e8e3e;
+    classDef if fill:#fff4e5,stroke:#e08a00;
+    classDef web fill:#f3e8fd,stroke:#6A4FBF;
+    classDef fail fill:#fde2e2,stroke:#c0392b;

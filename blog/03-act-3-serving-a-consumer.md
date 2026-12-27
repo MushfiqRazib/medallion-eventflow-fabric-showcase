@@ -46,12 +46,7 @@ data product are separate layers — ADR-0001 — and why the rules are an argum
 small table, `feed_state`, and every run compares today's truth with it. There is no event cursor to lose. A failed
 delivery is not a special case: the state simply was not advanced, so the same difference shows up next hour.
 
-```
-assembled_materials ──▶ gates ──▶ blocks + hashes ──▶ compare with feed_state ──▶ messages ──▶ upload
-                                                            ▲                                       │
-                                                            └──────── advance for delivered ◀───────┘
-                                          feed_pending ◀── gated out, or delivery failed
-```
+![From today's truth to delivered messages: gates, blocks, comparison with the last-delivered state, upload, pending ledger](images/03-feed-flow.png)
 
 ## 2. Gates: collect every reason, not the first
 
@@ -154,6 +149,8 @@ With `=`, a material without a hierarchy compares `NULL = NULL`, which is not tr
 be re-sent forever. `eqNullSafe` (`<=>`) treats two nulls as equal. The order of the `when` branches *is* the business rule: the
 first match wins, so `REACTIVATION` is tested before `MOVE`.
 
+![A material's life in the feed: blocked, active, updated, moved, deactivated, reactivated](images/03-feed-lifecycle.png)
+
 ### One material, three hours
 
 Material `M0000111` is created online, goes offline, and comes back (scenario S11). These are the actual files from the test run:
@@ -224,9 +221,9 @@ Two Fabric-specific choices:
 - **The batch is written from the driver.** The notebook's file API (`notebookutils.fs`) exists only on the driver, and one hour's
   messages are small, so in a notebook `upload(..., on_driver=True)` collects the batch and writes it there. Locally (and wherever a
   storage client can be created on executors) the default `mapPartitions` path spreads the writes. Same failure contract either way.
-- **The pipeline's due check knows about retries.** `data_product_due` is true when the chain upstream did work, *or* when the pending
-  ledger holds an open `UPLOAD_FAILED` row. A failed upload is therefore retried the next hour even if nothing upstream changed.
-  (The flag is computed in `nb_due_flags` and read by the pipeline's Lookup, as in Part 5.)
+- **The pipeline's due check is level-triggered.** `data_product_due` is true whenever anyone is owed a message (the dry-run `reconcile` finds a FULL, UPDATE, MOVE,
+  REACTIVATION or DEACTIVATE), or upstream did work. A failed upload, or a run that had nowhere to deliver, is therefore retried without a special case (Part 4).
+  The flag is computed in `nb_due_flags` and read by the pipeline's Lookup (Part 5).
 
 ## Trade-offs we accepted
 

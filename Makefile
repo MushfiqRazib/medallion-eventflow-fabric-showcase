@@ -3,7 +3,7 @@ export JAVA_HOME ?= $(CURDIR)/.venv
 export EVENTFLOW_DELTA_JARS ?= $(CURDIR)/.jars
 MAVEN := https://repo1.maven.org/maven2
 
-.PHONY: setup jars samples landing fabric test test-fast demo replica clean
+.PHONY: setup jars samples landing fabric diagrams test test-fast demo replica clean
 
 setup:            ## install package + Spark + dev tools into ./.venv
 	$(PY) -m pip install -e ".[spark,dev]"
@@ -23,6 +23,9 @@ landing:          ## write events as files into the local "blob" landing zone
 fabric:           ## regenerate the Fabric notebooks and pipeline definitions (deterministic)
 	$(PY) -m eventflow.fabric_notebooks --out fabric/notebooks
 	$(PY) -m eventflow.fabric_pipelines --out fabric/pipelines
+
+diagrams:         ## render docs/diagrams/*.mmd to blog/images/*.png (needs Node and Chrome; see the script)
+	scripts/export_diagrams.sh
 
 test-fast:        ## tests that need no Spark
 	$(PY) -m pytest -m "not spark"

@@ -1,0 +1,15 @@
+flowchart LR
+    ALL["force_run<br/>or the daily-pass hour<br/>(safety net)"]:::all
+    s1["Bronze has inserts past<br/>Silver's checkpoint"]:::state --> SD
+    g1["Silver has inserts past<br/>a Gold entity's checkpoint"]:::state --> GD
+    a1["assembled_materials<br/>does not exist yet"]:::state --> AD
+    f1["anyone is owed a message<br/>(reconcile finds FULL, UPDATE ...)"]:::state --> FD
+    subgraph FLAGS["Due flags: a layer is also due when anything upstream is due"]
+        direction TB
+        SD["silver_due"]:::flag --> GD["generic_gold_due"]:::flag --> AD["assembly_due"]:::flag --> FD["data_product_due"]:::flag
+    end
+    ALL ==>|"opens every flag"| FLAGS
+    FLAGS --> T[("pipeline_due<br/>one row, read by the pipeline Lookup")]
+    classDef all fill:#fff4e5,stroke:#e08a00;
+    classDef state fill:#e8f0fe,stroke:#0072C6;
+    classDef flag fill:#e6f4ea,stroke:#1e8e3e;

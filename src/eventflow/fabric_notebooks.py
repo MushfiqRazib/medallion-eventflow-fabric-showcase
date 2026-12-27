@@ -68,6 +68,8 @@ def _params(topic: str | None, extra: str = "") -> str:
 DUE_PARAMS = ("\nFORCE_RUN = False                  # run every layer whether or not it looks due"
               "\nDAILY_PASS_HOUR_UTC = 3           # one unconditional pass per day"
               "\nNOW = None                         # ISO timestamp override, for replays and tests")
+LOCK_PARAMS = ("\nLOCK_NAME = \"hourly_chain\""
+               "\nOWNER = \"\"                         # the pipeline passes its run id, so only the holder can release")
 PRODUCT_PARAMS = ("\nOUTPUT = \"Files/feed\"             # where the consumer feed is written (a lakehouse folder)"
                   "\nALLOWED_TYPES = [\"MAT\"]           # the consumer's rules, as data"
                   "\nVALID_SALES_ORGS = [\"1000\", \"2000\"]"
@@ -86,6 +88,9 @@ def render(layer: str, topic: str | None) -> str:
         "assembly": "Join materials with products, hierarchy and translations; maintain the unresolved-link ledger.",
         "due": "Decide which layers have work and record it in `pipeline_due` for the pipeline's Lookup.",
         "data_product": "Apply the consumer's rules, compare with what it was last told, and deliver full or delta messages.",
+        "lock_acquire": "Take the chain's lease lock; the pipeline skips the run when another run holds it.",
+        "lock_release": "Free the chain's lock if this run still holds it.",
+        "checks": "Run the invariant checks (one row per key, Silver accounts for Bronze, the ledger and the feed are in sync).",
     }
     imports = {
         "bronze": "from pathlib import Path\n\nfrom eventflow.bronze import loader\nfrom eventflow.common.spark import tune\n"
@@ -98,8 +103,11 @@ def render(layer: str, topic: str | None) -> str:
                          "from eventflow.common.spark import tune\nfrom eventflow.fabric import onelake_writer\n"
                          "from eventflow.ingestion.handler import LocalFolderWriter\n"
                          "from eventflow.product import engine"),
+        "lock_acquire": "import uuid\nfrom datetime import datetime, timezone\n\nfrom eventflow.common import locks",
+        "lock_release": "from eventflow.common import locks",
+        "checks": "from eventflow import checks\nfrom eventflow.common.spark import tune",
     }
-    setup = imports[layer] + "\n\ntune(spark, SHUFFLE_PARTITIONS)"
+    setup = imports[layer] + "\n\ntune(spark, SHUFFLE_PARTITIONS)" if layer not in ("lock_acquire", "lock_release") else imports[layer]
     extra = ""
     if layer == "bronze":
         setup += '\ndiscover = landing_discover(LANDING) if LISTING == "onelake" else None'
@@ -119,6 +127,19 @@ def render(layer: str, topic: str | None) -> str:
                "    factory, on_driver = functools.partial(LocalFolderWriter, Path(OUTPUT)), False\n"
                "result = engine.run(spark, LAKE, factory, now, rules, on_driver)")
         extra = PRODUCT_PARAMS
+    elif layer == "lock_acquire":
+        run = ("now = datetime.fromisoformat(NOW) if NOW else datetime.now(timezone.utc)\n"
+               "owner = OWNER or uuid.uuid4().hex[:12]\n"
+               "result = {\"acquired\": locks.acquire(spark, LAKE, LOCK_NAME, owner, LEASE_SECONDS, now), \"owner\": owner}")
+        extra = LOCK_PARAMS + "\nLEASE_SECONDS = 5400                # a crashed run frees the lock by itself after this long\nNOW = None"
+    elif layer == "lock_release":
+        run = "result = {\"released\": locks.release(spark, LAKE, LOCK_NAME, OWNER)}"
+        extra = LOCK_PARAMS
+    elif layer == "checks":
+        run = ("result = checks.summarise(checks.run_checks(spark, LAKE))\n"
+               "if FAIL_ON_ERROR and result[\"failed\"]:\n"
+               "    raise RuntimeError(\"; \".join(result[\"failed\"]))      # fail the activity, so the pipeline fails")
+        extra = "\nFAIL_ON_ERROR = True"
     else:
         run = ("now = datetime.fromisoformat(NOW) if NOW else datetime.now(timezone.utc)\n"
                "result = pipeline.evaluate_due(spark, LAKE, pipeline.Params(FORCE_RUN, DAILY_PASS_HOUR_UTC), now)")
@@ -134,6 +155,8 @@ def notebook_files() -> dict[str, str]:
     files["nb_assembly.py"] = render("assembly", None)
     files["nb_due_flags.py"] = render("due", None)
     files["nb_data_product.py"] = render("data_product", None)
+    for layer in ("lock_acquire", "lock_release", "checks"):
+        files[f"nb_{layer if layer != 'checks' else 'health_checks'}.py"] = render(layer, None)
     return files
 
 

@@ -30,11 +30,11 @@ flowchart LR
 | **Generic Gold** (fold of Silver history, presence-aware forward-fill) | `src/eventflow/gold` | **done, tested** | 2 |
 | **Assembly** (joins, unresolved-link ledger, translations from versioned reference data) | `src/eventflow/assembly`, `src/eventflow/reference` | **done, tested** | 2 |
 | **Data product** (gates, hashed blocks, last-emitted state, full/delta, failure-reporting delivery) | `src/eventflow/product` | **done, tested** | 3 |
-| Reliability, testing | — | planned | 4 |
+| **Reliability** (lease lock, idle gates from real inserts, `reconcile`, replay, invariant checks) | `src/eventflow/common/locks.py`, `checks.py`, `pipeline.py` | **done, tested** | 4 |
 | **Hourly chain** as code (due check, idle skip, parameters) | `src/eventflow/pipeline.py` | **done, tested** | 5 |
 | **Fabric** notebooks (15, generated) and pipeline definitions (6, sanitised) | `fabric/`, `src/eventflow/fabric*.py` | **done**; notebooks run locally in tests, Fabric-only code (`fabric.py`) is not executed here | 1–5 |
 | **UAT-shaped dummy dataset** (20 materials, 10 products, 10 hierarchies) | `data/uat_replica`, `generator/replica.py` | **done, tested** | 1–2 |
-| Infra, go-live, lessons | — | planned | 5 |
+| **Infrastructure** (Terraform for Azure and Fabric, due-flag SQL view) and diagram sources | `infra/terraform`, `fabric/sql`, `docs/diagrams` | **sketches**: not applied or validated against a subscription | 5 |
 
 ## Quick start
 
@@ -112,6 +112,9 @@ src/eventflow/common/      local Spark + Delta session; storage.py (logical tabl
 src/eventflow/fabric*.py   Fabric-only helpers; generators for the notebooks and pipeline definitions
 fabric/notebooks/          15 Fabric-format notebooks (generated, thin wrappers)
 fabric/pipelines/          6 sanitised pipeline definitions (generated)
+fabric/sql/                the due-flag view as T-SQL (illustrative)
+infra/terraform/           Azure and Fabric infrastructure sketch
+docs/diagrams/             Mermaid sources; `make diagrams` renders them to blog/images/*.png
 data/uat_replica/          structure-only plan for the UAT-shaped dummy dataset
 tests/                     one test per behaviour; `-m spark` tests start a local Spark
 docs/                      architecture.md and ADRs
@@ -130,7 +133,7 @@ blog/                      the article drafts
 1. *Foundations: architecture, ingestion, Bronze* — `blog/01-act-1-foundations.md` (tag `act-1-foundations`)
 2. *Modeling the truth: Silver, Generic Gold, assembly* — `blog/02-act-2-modeling-the-truth.md` (tag `act-2-modeling-the-truth`)
 3. *Serving a consumer: the data product, full vs delta* — `blog/03-act-3-serving-a-consumer.md` (tag `act-3-serving-a-consumer`)
-4. *Reliability and testing* — planned
-5. *The pipeline chain: orchestration, infrastructure, go-live, lessons* — planned
+4. *Reliability and testing* — `blog/04-act-4-reliability-and-testing.md` (tag `act-4-reliability-and-testing`)
+5. *The pipeline chain: orchestration, infrastructure, go-live, lessons* — `blog/05-act-5-the-pipeline-chain.md` (tag `act-5-the-pipeline-chain`)
 
 Licence: MIT.

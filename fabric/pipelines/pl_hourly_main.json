@@ -12,26 +12,43 @@
       "shuffle_partitions": {
         "type": "int",
         "defaultValue": 16
+      },
+      "run_quick_checks": {
+        "type": "bool",
+        "defaultValue": false
+      },
+      "lock_lease_seconds": {
+        "type": "int",
+        "defaultValue": 5400
       }
     },
     "activities": [
       {
-        "name": "Invoke_pl_bronze",
-        "type": "ExecutePipeline",
+        "name": "nb_lock_acquire",
+        "type": "TridentNotebook",
         "dependsOn": [],
         "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 120,
+          "secureOutput": false,
           "secureInput": false
         },
         "typeProperties": {
-          "pipeline": {
-            "referenceName": "00000000-0000-0000-0000-000000000000",
-            "type": "PipelineReference"
-          },
-          "waitOnCompletion": true,
+          "notebookId": "{{notebook:nb_lock_acquire}}",
+          "workspaceId": "{{workspace_id}}",
+          "sessionTag": "eventflow-hourly",
           "parameters": {
-            "shuffle_partitions": {
+            "OWNER": {
               "value": {
-                "value": "@pipeline().parameters.shuffle_partitions",
+                "value": "@pipeline().RunId",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "LEASE_SECONDS": {
+              "value": {
+                "value": "@pipeline().parameters.lock_lease_seconds",
                 "type": "Expression"
               },
               "type": "int"
@@ -40,13 +57,362 @@
         }
       },
       {
-        "name": "nb_due_flags",
+        "name": "If_lock_acquired",
+        "type": "IfCondition",
+        "dependsOn": [
+          {
+            "activity": "nb_lock_acquire",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "expression": {
+            "value": "@equals(json(activity('nb_lock_acquire').output.result.exitValue).acquired, true)",
+            "type": "Expression"
+          },
+          "ifTrueActivities": [
+            {
+              "name": "Invoke_pl_bronze",
+              "type": "ExecutePipeline",
+              "dependsOn": [],
+              "policy": {
+                "secureInput": false
+              },
+              "typeProperties": {
+                "pipeline": {
+                  "referenceName": "{{pipeline:pl_bronze}}",
+                  "type": "PipelineReference"
+                },
+                "waitOnCompletion": true,
+                "parameters": {
+                  "shuffle_partitions": {
+                    "value": {
+                      "value": "@pipeline().parameters.shuffle_partitions",
+                      "type": "Expression"
+                    },
+                    "type": "int"
+                  }
+                }
+              }
+            },
+            {
+              "name": "nb_due_flags",
+              "type": "TridentNotebook",
+              "dependsOn": [
+                {
+                  "activity": "Invoke_pl_bronze",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ],
+              "policy": {
+                "timeout": "0.02:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 120,
+                "secureOutput": false,
+                "secureInput": false
+              },
+              "typeProperties": {
+                "notebookId": "{{notebook:nb_due_flags}}",
+                "workspaceId": "{{workspace_id}}",
+                "sessionTag": "eventflow-hourly",
+                "parameters": {
+                  "FORCE_RUN": {
+                    "value": {
+                      "value": "@pipeline().parameters.force_run",
+                      "type": "Expression"
+                    },
+                    "type": "bool"
+                  },
+                  "DAILY_PASS_HOUR_UTC": {
+                    "value": {
+                      "value": "@pipeline().parameters.daily_pass_hour_utc",
+                      "type": "Expression"
+                    },
+                    "type": "int"
+                  },
+                  "SHUFFLE_PARTITIONS": {
+                    "value": {
+                      "value": "@pipeline().parameters.shuffle_partitions",
+                      "type": "Expression"
+                    },
+                    "type": "int"
+                  }
+                }
+              }
+            },
+            {
+              "name": "Refresh_SQL_analytics_endpoint",
+              "type": "WebActivity",
+              "dependsOn": [
+                {
+                  "activity": "nb_due_flags",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ],
+              "typeProperties": {
+                "method": "POST",
+                "body": "{}",
+                "connection": "<fabric-rest-connection>",
+                "url": "https://api.fabric.microsoft.com/v1/workspaces/<workspace-id>/sqlEndpoints/<sql-endpoint-id>/refreshMetadata"
+              }
+            },
+            {
+              "name": "Lookup_Due",
+              "type": "Lookup",
+              "dependsOn": [
+                {
+                  "activity": "Refresh_SQL_analytics_endpoint",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ],
+              "typeProperties": {
+                "source": {
+                  "type": "DataWarehouseSource",
+                  "sqlReaderQuery": "SELECT silver_due, generic_gold_due, assembly_due, data_product_due FROM dbo.pipeline_due"
+                },
+                "firstRowOnly": true,
+                "datasetSettings": {
+                  "type": "DataWarehouseTable",
+                  "externalReferences": {
+                    "connection": "<sql-endpoint-connection>"
+                  }
+                }
+              }
+            },
+            {
+              "name": "If_silver_due",
+              "type": "IfCondition",
+              "dependsOn": [
+                {
+                  "activity": "Lookup_Due",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ],
+              "typeProperties": {
+                "expression": {
+                  "value": "@equals(activity('Lookup_Due').output.firstRow.silver_due, true)",
+                  "type": "Expression"
+                },
+                "ifTrueActivities": [
+                  {
+                    "name": "Invoke_pl_silver",
+                    "type": "ExecutePipeline",
+                    "dependsOn": [],
+                    "policy": {
+                      "secureInput": false
+                    },
+                    "typeProperties": {
+                      "pipeline": {
+                        "referenceName": "{{pipeline:pl_silver}}",
+                        "type": "PipelineReference"
+                      },
+                      "waitOnCompletion": true,
+                      "parameters": {
+                        "shuffle_partitions": {
+                          "value": {
+                            "value": "@pipeline().parameters.shuffle_partitions",
+                            "type": "Expression"
+                          },
+                          "type": "int"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "If_generic_gold_due",
+              "type": "IfCondition",
+              "dependsOn": [
+                {
+                  "activity": "If_silver_due",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ],
+              "typeProperties": {
+                "expression": {
+                  "value": "@equals(activity('Lookup_Due').output.firstRow.generic_gold_due, true)",
+                  "type": "Expression"
+                },
+                "ifTrueActivities": [
+                  {
+                    "name": "Invoke_pl_generic_gold",
+                    "type": "ExecutePipeline",
+                    "dependsOn": [],
+                    "policy": {
+                      "secureInput": false
+                    },
+                    "typeProperties": {
+                      "pipeline": {
+                        "referenceName": "{{pipeline:pl_generic_gold}}",
+                        "type": "PipelineReference"
+                      },
+                      "waitOnCompletion": true,
+                      "parameters": {
+                        "shuffle_partitions": {
+                          "value": {
+                            "value": "@pipeline().parameters.shuffle_partitions",
+                            "type": "Expression"
+                          },
+                          "type": "int"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "If_assembly_due",
+              "type": "IfCondition",
+              "dependsOn": [
+                {
+                  "activity": "If_generic_gold_due",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ],
+              "typeProperties": {
+                "expression": {
+                  "value": "@equals(activity('Lookup_Due').output.firstRow.assembly_due, true)",
+                  "type": "Expression"
+                },
+                "ifTrueActivities": [
+                  {
+                    "name": "Invoke_pl_assembly",
+                    "type": "ExecutePipeline",
+                    "dependsOn": [],
+                    "policy": {
+                      "secureInput": false
+                    },
+                    "typeProperties": {
+                      "pipeline": {
+                        "referenceName": "{{pipeline:pl_assembly}}",
+                        "type": "PipelineReference"
+                      },
+                      "waitOnCompletion": true,
+                      "parameters": {
+                        "shuffle_partitions": {
+                          "value": {
+                            "value": "@pipeline().parameters.shuffle_partitions",
+                            "type": "Expression"
+                          },
+                          "type": "int"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "If_data_product_due",
+              "type": "IfCondition",
+              "dependsOn": [
+                {
+                  "activity": "If_assembly_due",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ],
+              "typeProperties": {
+                "expression": {
+                  "value": "@equals(activity('Lookup_Due').output.firstRow.data_product_due, true)",
+                  "type": "Expression"
+                },
+                "ifTrueActivities": [
+                  {
+                    "name": "Invoke_pl_data_product",
+                    "type": "ExecutePipeline",
+                    "dependsOn": [],
+                    "policy": {
+                      "secureInput": false
+                    },
+                    "typeProperties": {
+                      "pipeline": {
+                        "referenceName": "{{pipeline:pl_data_product}}",
+                        "type": "PipelineReference"
+                      },
+                      "waitOnCompletion": true,
+                      "parameters": {
+                        "shuffle_partitions": {
+                          "value": {
+                            "value": "@pipeline().parameters.shuffle_partitions",
+                            "type": "Expression"
+                          },
+                          "type": "int"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "If_run_quick_checks",
+              "type": "IfCondition",
+              "dependsOn": [
+                {
+                  "activity": "If_data_product_due",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ],
+              "typeProperties": {
+                "expression": {
+                  "value": "@pipeline().parameters.run_quick_checks",
+                  "type": "Expression"
+                },
+                "ifTrueActivities": [
+                  {
+                    "name": "nb_health_checks",
+                    "type": "TridentNotebook",
+                    "dependsOn": [],
+                    "policy": {
+                      "timeout": "0.02:00:00",
+                      "retry": 0,
+                      "retryIntervalInSeconds": 120,
+                      "secureOutput": false,
+                      "secureInput": false
+                    },
+                    "typeProperties": {
+                      "notebookId": "{{notebook:nb_health_checks}}",
+                      "workspaceId": "{{workspace_id}}",
+                      "sessionTag": "eventflow-hourly"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "nb_lock_release",
         "type": "TridentNotebook",
         "dependsOn": [
           {
-            "activity": "Invoke_pl_bronze",
+            "activity": "If_lock_acquired",
             "dependencyConditions": [
-              "Succeeded"
+              "Succeeded",
+              "Failed",
+              "Skipped"
             ]
           }
         ],
@@ -58,251 +424,34 @@
           "secureInput": false
         },
         "typeProperties": {
-          "notebookId": "00000000-0000-0000-0000-000000000000",
-          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "notebookId": "{{notebook:nb_lock_release}}",
+          "workspaceId": "{{workspace_id}}",
           "sessionTag": "eventflow-hourly",
           "parameters": {
-            "FORCE_RUN": {
+            "OWNER": {
               "value": {
-                "value": "@pipeline().parameters.force_run",
+                "value": "@pipeline().RunId",
                 "type": "Expression"
               },
-              "type": "bool"
-            },
-            "DAILY_PASS_HOUR_UTC": {
-              "value": {
-                "value": "@pipeline().parameters.daily_pass_hour_utc",
-                "type": "Expression"
-              },
-              "type": "int"
-            },
-            "SHUFFLE_PARTITIONS": {
-              "value": {
-                "value": "@pipeline().parameters.shuffle_partitions",
-                "type": "Expression"
-              },
-              "type": "int"
+              "type": "string"
             }
           }
         }
       },
       {
-        "name": "Refresh_SQL_analytics_endpoint",
-        "type": "WebActivity",
+        "name": "Fail_if_chain_failed",
+        "type": "Fail",
         "dependsOn": [
           {
-            "activity": "nb_due_flags",
+            "activity": "If_lock_acquired",
             "dependencyConditions": [
-              "Succeeded"
+              "Failed"
             ]
           }
         ],
         "typeProperties": {
-          "method": "POST",
-          "body": "{}",
-          "connection": "<fabric-rest-connection>",
-          "url": "https://api.fabric.microsoft.com/v1/workspaces/<workspace-id>/sqlEndpoints/<sql-endpoint-id>/refreshMetadata"
-        }
-      },
-      {
-        "name": "Lookup_Due",
-        "type": "Lookup",
-        "dependsOn": [
-          {
-            "activity": "Refresh_SQL_analytics_endpoint",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          }
-        ],
-        "typeProperties": {
-          "source": {
-            "type": "DataWarehouseSource",
-            "sqlReaderQuery": "SELECT silver_due, generic_gold_due, assembly_due, data_product_due FROM dbo.pipeline_due"
-          },
-          "firstRowOnly": true,
-          "datasetSettings": {
-            "type": "DataWarehouseTable",
-            "externalReferences": {
-              "connection": "<sql-endpoint-connection>"
-            }
-          }
-        }
-      },
-      {
-        "name": "If_silver_due",
-        "type": "IfCondition",
-        "dependsOn": [
-          {
-            "activity": "Lookup_Due",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          }
-        ],
-        "typeProperties": {
-          "expression": {
-            "value": "@equals(activity('Lookup_Due').output.firstRow.silver_due, true)",
-            "type": "Expression"
-          },
-          "ifTrueActivities": [
-            {
-              "name": "Invoke_pl_silver",
-              "type": "ExecutePipeline",
-              "dependsOn": [],
-              "policy": {
-                "secureInput": false
-              },
-              "typeProperties": {
-                "pipeline": {
-                  "referenceName": "00000000-0000-0000-0000-000000000000",
-                  "type": "PipelineReference"
-                },
-                "waitOnCompletion": true,
-                "parameters": {
-                  "shuffle_partitions": {
-                    "value": {
-                      "value": "@pipeline().parameters.shuffle_partitions",
-                      "type": "Expression"
-                    },
-                    "type": "int"
-                  }
-                }
-              }
-            }
-          ]
-        }
-      },
-      {
-        "name": "If_generic_gold_due",
-        "type": "IfCondition",
-        "dependsOn": [
-          {
-            "activity": "If_silver_due",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          }
-        ],
-        "typeProperties": {
-          "expression": {
-            "value": "@equals(activity('Lookup_Due').output.firstRow.generic_gold_due, true)",
-            "type": "Expression"
-          },
-          "ifTrueActivities": [
-            {
-              "name": "Invoke_pl_generic_gold",
-              "type": "ExecutePipeline",
-              "dependsOn": [],
-              "policy": {
-                "secureInput": false
-              },
-              "typeProperties": {
-                "pipeline": {
-                  "referenceName": "00000000-0000-0000-0000-000000000000",
-                  "type": "PipelineReference"
-                },
-                "waitOnCompletion": true,
-                "parameters": {
-                  "shuffle_partitions": {
-                    "value": {
-                      "value": "@pipeline().parameters.shuffle_partitions",
-                      "type": "Expression"
-                    },
-                    "type": "int"
-                  }
-                }
-              }
-            }
-          ]
-        }
-      },
-      {
-        "name": "If_assembly_due",
-        "type": "IfCondition",
-        "dependsOn": [
-          {
-            "activity": "If_generic_gold_due",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          }
-        ],
-        "typeProperties": {
-          "expression": {
-            "value": "@equals(activity('Lookup_Due').output.firstRow.assembly_due, true)",
-            "type": "Expression"
-          },
-          "ifTrueActivities": [
-            {
-              "name": "Invoke_pl_assembly",
-              "type": "ExecutePipeline",
-              "dependsOn": [],
-              "policy": {
-                "secureInput": false
-              },
-              "typeProperties": {
-                "pipeline": {
-                  "referenceName": "00000000-0000-0000-0000-000000000000",
-                  "type": "PipelineReference"
-                },
-                "waitOnCompletion": true,
-                "parameters": {
-                  "shuffle_partitions": {
-                    "value": {
-                      "value": "@pipeline().parameters.shuffle_partitions",
-                      "type": "Expression"
-                    },
-                    "type": "int"
-                  }
-                }
-              }
-            }
-          ]
-        }
-      },
-      {
-        "name": "If_data_product_due",
-        "type": "IfCondition",
-        "dependsOn": [
-          {
-            "activity": "If_assembly_due",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          }
-        ],
-        "typeProperties": {
-          "expression": {
-            "value": "@equals(activity('Lookup_Due').output.firstRow.data_product_due, true)",
-            "type": "Expression"
-          },
-          "ifTrueActivities": [
-            {
-              "name": "Invoke_pl_data_product",
-              "type": "ExecutePipeline",
-              "dependsOn": [],
-              "policy": {
-                "secureInput": false
-              },
-              "typeProperties": {
-                "pipeline": {
-                  "referenceName": "00000000-0000-0000-0000-000000000000",
-                  "type": "PipelineReference"
-                },
-                "waitOnCompletion": true,
-                "parameters": {
-                  "shuffle_partitions": {
-                    "value": {
-                      "value": "@pipeline().parameters.shuffle_partitions",
-                      "type": "Expression"
-                    },
-                    "type": "int"
-                  }
-                }
-              }
-            }
-          ]
+          "message": "The hourly chain failed; the lock was released.",
+          "errorCode": "CHAIN_FAILED"
         }
       }
     ]

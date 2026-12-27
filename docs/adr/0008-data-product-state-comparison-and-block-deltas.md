@@ -1,6 +1,6 @@
 # ADR-0008: The data product compares with the last-emitted state, in hashed blocks, and delivery reports its failures
 
-- **Status:** Accepted
+- **Status:** Accepted; decision 7 (due on an open `UPLOAD_FAILED`) is replaced by the level-triggered flag in ADR-0009
 - **Date:** 2026-02-05
 - **Deciders:** the platform team
 

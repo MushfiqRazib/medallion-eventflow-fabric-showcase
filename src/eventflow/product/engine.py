@@ -202,13 +202,25 @@ def sync_pending(spark: SparkSession, lake: Lake, blocked: DataFrame, now: datet
     return delta.read(spark, lake, FEED_PENDING).where("resolved_at IS NULL").count()
 
 
+def classified_view(spark: SparkSession, lake: Lake, rules: FeedRules = FeedRules()) -> DataFrame:
+    """Today's truth classified against the last-emitted state. Used by the run and by `reconcile`, so they cannot disagree."""
+    state = (delta.read(spark, lake, FEED_STATE) if delta.exists(spark, lake, FEED_STATE)
+             else spark.createDataFrame([], STATE_SCHEMA))
+    return classify(candidates(delta.read(spark, lake, ASSEMBLED), rules), state)
+
+
+def reconcile(spark: SparkSession, lake: Lake, rules: FeedRules = FeedRules()) -> dict[str, int]:
+    """Who is owed a message right now? A dry run: counts per scenario, nothing is sent and no state changes.
+
+    Level-triggered: the answer depends only on today's data and the last-emitted state, never on an event cursor."""
+    return {r["scenario"]: r["n"] for r in classified_view(spark, lake, rules).groupBy("scenario").agg(F.count("*").alias("n")).collect()}
+
+
 def run(spark: SparkSession, lake: Lake, writer_factory: Callable[[], RawWriter], now: datetime | None = None,
         rules: FeedRules = FeedRules(), on_driver: bool = False) -> dict[str, Any]:
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     hour = now.replace(minute=0, second=0, microsecond=0)
-    state = (delta.read(spark, lake, FEED_STATE) if delta.exists(spark, lake, FEED_STATE)
-             else spark.createDataFrame([], STATE_SCHEMA))
-    classified = classify(candidates(delta.read(spark, lake, ASSEMBLED), rules), state).cache()
+    classified = classified_view(spark, lake, rules).cache()
     try:
         counts = {r["scenario"]: r["n"] for r in classified.groupBy("scenario").agg(F.count("*").alias("n")).collect()}
         msgs = messages(classified, hour).cache()

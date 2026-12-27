@@ -7,9 +7,12 @@ drift from the notebooks they call. Fabric runs them; the local equivalent is `e
 
 Shape of the hourly chain (`pl_hourly_main`):
 
-    Invoke pl_bronze -> nb_due_flags -> Refresh SQL analytics endpoint -> Lookup_Due
+    nb_lock_acquire -> If lock acquired [
+        Invoke pl_bronze -> nb_due_flags -> Refresh SQL analytics endpoint -> Lookup_Due
         -> If silver_due -> Invoke pl_silver -> If generic_gold_due -> Invoke pl_generic_gold
         -> If assembly_due -> Invoke pl_assembly -> If data_product_due -> Invoke pl_data_product
+        -> If run_quick_checks -> nb_health_checks ]
+    -> nb_lock_release (always)        and        Fail_if_chain_failed (only when the chain failed)
 """
 
 from __future__ import annotations
@@ -21,7 +24,15 @@ from typing import Any
 
 from eventflow import TOPICS
 
-ZERO = "00000000-0000-0000-0000-000000000000"
+WORKSPACE = "{{workspace_id}}"       # placeholders: infrastructure code swaps in the ids of the target environment
+
+
+def notebook_ref(name: str) -> str:
+    return f"{{{{notebook:{name}}}}}"
+
+
+def pipeline_ref(name: str) -> str:
+    return f"{{{{pipeline:{name}}}}}"
 SESSION_TAG = "eventflow-hourly"     # same tag everywhere: sequential notebooks then share one high-concurrency session
 
 
@@ -29,12 +40,12 @@ def _expr(expression: str, kind: str = "string") -> dict[str, Any]:
     return {"value": {"value": expression, "type": "Expression"}, "type": kind}
 
 
-def _depends(*names: str) -> list[dict[str, Any]]:
-    return [{"activity": n, "dependencyConditions": ["Succeeded"]} for n in names]
+def _depends(*names: str, conditions: tuple[str, ...] = ("Succeeded",)) -> list[dict[str, Any]]:
+    return [{"activity": n, "dependencyConditions": list(conditions)} for n in names]
 
 
 def notebook(name: str, after: str | None = None, parameters: dict[str, Any] | None = None) -> dict[str, Any]:
-    props: dict[str, Any] = {"notebookId": ZERO, "workspaceId": ZERO, "sessionTag": SESSION_TAG}
+    props: dict[str, Any] = {"notebookId": notebook_ref(name), "workspaceId": WORKSPACE, "sessionTag": SESSION_TAG}
     if parameters:
         props["parameters"] = parameters
     return {"name": name, "type": "TridentNotebook", "dependsOn": _depends(after) if after else [],
@@ -46,7 +57,7 @@ def notebook(name: str, after: str | None = None, parameters: dict[str, Any] | N
 def invoke(pipeline: str, after: str | None = None, parameters: dict[str, Any] | None = None) -> dict[str, Any]:
     return {"name": f"Invoke_{pipeline}", "type": "ExecutePipeline", "dependsOn": _depends(after) if after else [],
             "policy": {"secureInput": False},
-            "typeProperties": {"pipeline": {"referenceName": ZERO, "type": "PipelineReference"},
+            "typeProperties": {"pipeline": {"referenceName": pipeline_ref(pipeline), "type": "PipelineReference"},
                                "waitOnCompletion": True, "parameters": parameters or {}}}
 
 
@@ -90,15 +101,37 @@ def main_pipeline() -> dict[str, Any]:
         "DAILY_PASS_HOUR_UTC": _expr("@pipeline().parameters.daily_pass_hour_utc", "int"),
         "SHUFFLE_PARTITIONS": _expr("@pipeline().parameters.shuffle_partitions", "int")})
     shuffle = {"shuffle_partitions": _expr("@pipeline().parameters.shuffle_partitions", "int")}
+    run_id = _expr("@pipeline().RunId")
+    checks = {"name": "If_run_quick_checks", "type": "IfCondition", "dependsOn": _depends("If_data_product_due"),
+              "typeProperties": {
+                  "expression": {"value": "@pipeline().parameters.run_quick_checks", "type": "Expression"},
+                  "ifTrueActivities": [notebook("nb_health_checks")]}}
+    chain = [invoke("pl_bronze", None, shuffle), due_notebook, refresh, lookup,
+             _due_gate("silver_due", "pl_silver", "Lookup_Due"),
+             _due_gate("generic_gold_due", "pl_generic_gold", "If_silver_due"),
+             _due_gate("assembly_due", "pl_assembly", "If_generic_gold_due"),
+             _due_gate("data_product_due", "pl_data_product", "If_assembly_due"), checks]
+    acquire = notebook("nb_lock_acquire", None, {
+        "OWNER": run_id, "LEASE_SECONDS": _expr("@pipeline().parameters.lock_lease_seconds", "int")})
+    guarded = {"name": "If_lock_acquired", "type": "IfCondition", "dependsOn": _depends("nb_lock_acquire"),
+               "typeProperties": {
+                   "expression": {"value": "@equals(json(activity('nb_lock_acquire').output.result.exitValue).acquired, true)",
+                                  "type": "Expression"},
+                   "ifTrueActivities": chain}}
+    # release on success, failure or skip; owner-checked, so a run that never got the lock frees nothing
+    release = notebook("nb_lock_release", None, {"OWNER": run_id})
+    release["dependsOn"] = _depends("If_lock_acquired", conditions=("Succeeded", "Failed", "Skipped"))
+    # the release step would otherwise be the only leaf and turn a failed chain into a green run
+    fail = {"name": "Fail_if_chain_failed", "type": "Fail",
+            "dependsOn": _depends("If_lock_acquired", conditions=("Failed",)),
+            "typeProperties": {"message": "The hourly chain failed; the lock was released.", "errorCode": "CHAIN_FAILED"}}
     return {"properties": {
         "parameters": {"force_run": {"type": "bool", "defaultValue": False},
                        "daily_pass_hour_utc": {"type": "int", "defaultValue": 3},
-                       "shuffle_partitions": {"type": "int", "defaultValue": 16}},
-        "activities": [invoke("pl_bronze", None, shuffle), due_notebook, refresh, lookup,
-                       _due_gate("silver_due", "pl_silver", "Lookup_Due"),
-                       _due_gate("generic_gold_due", "pl_generic_gold", "If_silver_due"),
-                       _due_gate("assembly_due", "pl_assembly", "If_generic_gold_due"),
-                       _due_gate("data_product_due", "pl_data_product", "If_assembly_due")]}}
+                       "shuffle_partitions": {"type": "int", "defaultValue": 16},
+                       "run_quick_checks": {"type": "bool", "defaultValue": False},
+                       "lock_lease_seconds": {"type": "int", "defaultValue": 5400}},
+        "activities": [acquire, guarded, release, fail]}}
 
 
 def pipeline_files() -> dict[str, dict[str, Any]]:
@@ -112,17 +145,17 @@ def pipeline_files() -> dict[str, dict[str, Any]]:
     }
 
 
+def all_activities(activities: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Every activity, including those nested in If Conditions."""
+    out: list[dict[str, Any]] = []
+    for a in activities:
+        out.append(a)
+        out.extend(all_activities(a.get("typeProperties", {}).get("ifTrueActivities", [])))
+    return out
+
+
 def referenced_notebooks(definition: dict[str, Any]) -> set[str]:
-    found: set[str] = set()
-
-    def walk(activities: list[dict[str, Any]]) -> None:
-        for a in activities:
-            if a["type"] == "TridentNotebook":
-                found.add(a["name"])
-            walk(a.get("typeProperties", {}).get("ifTrueActivities", []))
-
-    walk(definition["properties"]["activities"])
-    return found
+    return {a["name"] for a in all_activities(definition["properties"]["activities"]) if a["type"] == "TridentNotebook"}
 
 
 def main() -> None:

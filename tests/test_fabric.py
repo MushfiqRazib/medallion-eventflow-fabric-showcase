@@ -6,7 +6,7 @@ import pytest
 
 from eventflow import TOPICS
 from eventflow.fabric_notebooks import notebook_files, parse
-from eventflow.fabric_pipelines import pipeline_files, referenced_notebooks
+from eventflow.fabric_pipelines import all_activities, pipeline_files, referenced_notebooks
 
 ROOT = Path(__file__).parents[1]
 REFERENCE = ROOT / "data" / "reference"
@@ -59,23 +59,42 @@ def _assert_acyclic(name: str, acts: dict) -> None:
         visit(n)
 
 
+def _scopes(activities):
+    """The top-level list and every If branch: dependencies only reach inside their own scope."""
+    yield activities
+    for a in activities:
+        yield from _scopes(a.get("typeProperties", {}).get("ifTrueActivities", []))
+
+
 def test_activity_dependencies_resolve_and_the_chain_is_acyclic():
     for name, definition in pipeline_files().items():
-        acts = {a["name"]: a for a in definition["properties"]["activities"]}
-        for a in acts.values():
-            for dep in a["dependsOn"]:
-                assert dep["activity"] in acts, f"{name}: {a['name']} depends on a missing activity"
-        _assert_acyclic(name, acts)
+        for scope in _scopes(definition["properties"]["activities"]):
+            acts = {a["name"]: a for a in scope}
+            for a in acts.values():
+                for dep in a["dependsOn"]:
+                    assert dep["activity"] in acts, f"{name}: {a['name']} depends on a missing activity"
+            _assert_acyclic(name, acts)
 
 
 def test_the_main_pipeline_gates_each_layer_on_a_flag_the_due_notebook_writes():
-    main = pipeline_files()["pl_hourly_main"]["properties"]["activities"]
-    flags = {a["name"].removeprefix("If_") for a in main if a["type"] == "IfCondition"}
+    top = pipeline_files()["pl_hourly_main"]["properties"]["activities"]
+    main = all_activities(top)
+    flags = {a["name"].removeprefix("If_") for a in main if a["type"] == "IfCondition" and a["name"].endswith("_due")}
     assert flags == {"silver_due", "generic_gold_due", "assembly_due", "data_product_due"}
     lookup = next(a for a in main if a["name"] == "Lookup_Due")
     assert all(f in lookup["typeProperties"]["source"]["sqlReaderQuery"] for f in flags)
-    order = [a["name"] for a in main]
+    chain = next(a for a in top if a["name"] == "If_lock_acquired")["typeProperties"]["ifTrueActivities"]
+    order = [a["name"] for a in chain]
     assert order.index("nb_due_flags") < order.index("Refresh_SQL_analytics_endpoint") < order.index("Lookup_Due")
+
+
+def test_the_chain_runs_under_a_lock_that_is_always_released_and_a_failure_still_fails_the_run():
+    top = {a["name"]: a for a in pipeline_files()["pl_hourly_main"]["properties"]["activities"]}
+    assert set(top) == {"nb_lock_acquire", "If_lock_acquired", "nb_lock_release", "Fail_if_chain_failed"}
+    release_conditions = set(top["nb_lock_release"]["dependsOn"][0]["dependencyConditions"])
+    assert release_conditions == {"Succeeded", "Failed", "Skipped"}
+    assert top["Fail_if_chain_failed"]["dependsOn"][0]["dependencyConditions"] == ["Failed"]
+    assert "nb_health_checks" in referenced_notebooks(pipeline_files()["pl_hourly_main"])
 
 
 # ------------------------------------------------------------------------------------ Spark
@@ -111,6 +130,13 @@ def test_notebooks_run_locally_in_pipeline_order_and_agree_with_the_pipeline_mod
     feed_a = tmp_path / "feed_a"
     sent = run_local(nb / "nb_data_product.py", spark, OUTPUT=str(feed_a), **base)
     assert sent["sent"] > 0 and sent["failed"] == 0 and any(feed_a.rglob("*.json"))
+    assert run_local(nb / "nb_health_checks.py", spark, **base)["failed"] == []
+
+    # the lock notebooks: the second run stands down, and only the holder can release
+    assert run_local(nb / "nb_lock_acquire.py", spark, OWNER="run-1", **base)["acquired"] is True
+    assert run_local(nb / "nb_lock_acquire.py", spark, OWNER="run-2", **base)["acquired"] is False
+    assert run_local(nb / "nb_lock_release.py", spark, OWNER="run-2", **base)["released"] is False
+    assert run_local(nb / "nb_lock_release.py", spark, OWNER="run-1", **base)["released"] is True
 
     # B: the same chain as one local call
     lake_b = tmp_path / "lake_b"

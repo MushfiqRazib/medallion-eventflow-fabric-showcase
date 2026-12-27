@@ -12,7 +12,6 @@
 > orchestrate (`fabric/pipelines/`). *Same logic, packaged for testing* — these are not our production notebooks.
 
 ![Hero: the architecture on one page](images/01-architecture.png)
-<!-- Export docs/architecture.md mermaid diagram as a 2x PNG -->
 
 **The series:** **1 Foundations** (architecture, ingestion, Bronze) · 2 Modeling the truth (Silver, Generic Gold, assembly) ·
 3 Serving a consumer (the data product, full vs delta) · 4 Reliability and testing · 5 The pipeline chain (orchestration, go-live, lessons).
@@ -96,23 +95,7 @@ the landing zone under `Files/` (a OneLake shortcut to the storage account works
 is also exposed read-only through its **SQL analytics endpoint**, which is how a pipeline can ask a SQL question about
 the state of the data (Part 5).
 
-```mermaid
-flowchart LR
-    subgraph Files["lh_eventflow / Files"]
-      L["landing/{topic}/yyyy/mm/dd/hh/*.json"]
-    end
-    subgraph Tables["lh_eventflow / Tables (Delta)"]
-      B["bronze_materials<br/>bronze_products<br/>bronze_hierarchy<br/>bronze_content<br/>+ bronze_*_quarantine, bronze_control"]
-      S["silver_materials (+ child tables)<br/>silver_products · silver_hierarchy<br/>silver_content (+ descriptions)<br/>silver_control, silver_rejects"]
-      G["gold_* current state per key<br/>gold_control, gold_unresolved_links"]
-      A["assembled_materials<br/>ref_language_* (versioned)"]
-      F["feed_state · feed_pending"]
-      D["pipeline_due (one row)"]
-    end
-    L -->|"4 Bronze notebooks"| B -->|"4 Silver notebooks · Change Data Feed"| S -->|"4 Generic Gold notebooks"| G --> A --> F
-    B & S & G -.->|"due check"| D
-    Tables -.->|"SQL analytics endpoint"| E["pipeline Lookup"]
-```
+![The lakehouse: landing files, Delta tables per layer, and the SQL analytics endpoint](images/01-lakehouse-map.png)
 
 | Layer | Delta tables (one lakehouse) | Fabric notebooks that write them |
 |---|---|---|

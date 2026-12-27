@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant A as Run A
+    participant L as pipeline_locks (one row)
+    participant B as Run B
+    A->>L: MERGE ... WHEN MATCHED AND (free OR expired OR mine) UPDATE
+    L-->>A: owner = A, expires 09:30
+    B->>L: same conditional MERGE (09:05)
+    L-->>B: condition false: still held, B stands down
+    Note over A: A crashes at 09:10 and never releases
+    B->>L: same conditional MERGE (09:45)
+    L-->>B: lease expired: owner = B
+    A--xL: release(owner = A) from a late wake-up
+    Note over L: owner-checked: B's lock is untouched
+    B->>L: release(owner = B)

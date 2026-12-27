@@ -1,0 +1,16 @@
+flowchart LR
+    subgraph TF["Terraform (infra/terraform)"]
+        direction TB
+        AZ["azure.tf<br/>storage, Service Bus, Function, roles"]
+        FB["fabric.tf<br/>lakehouse, notebooks, pipelines<br/>(placeholders replaced by name)"]
+    end
+    subgraph NP["nonprod (prefixed paths)"]
+        SBn["Service Bus"] --> FNn["Function<br/>managed identity"] --> STn[("landing/nonprod/...")] --> LHn["Fabric workspace<br/>lakehouse + notebooks + pipelines"]
+    end
+    subgraph PR["prod (no path prefix)"]
+        SBp["Service Bus"] --> FNp["Function<br/>managed identity"] --> STp[("landing/...")] --> LHp["Fabric workspace<br/>lakehouse + notebooks + pipelines"]
+    end
+    TF -.-> NP
+    TF -.-> PR
+    LHn --> Fn["feed (nonprod consumer)"]
+    LHp --> Fp["feed (prod consumer)"]

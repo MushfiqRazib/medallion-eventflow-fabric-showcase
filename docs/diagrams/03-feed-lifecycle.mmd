@@ -1,0 +1,10 @@
+stateDiagram-v2
+    [*] --> Blocked: gates fail, never sent
+    [*] --> Active: FULL
+    Blocked --> Active: gates pass, FULL
+    Active --> Active: UPDATE (changed blocks)
+    Active --> Active: MOVE (product key changed)
+    Active --> Active: UNCHANGED (nothing sent)
+    Active --> Inactive: DEACTIVATE (a gate fails)
+    Inactive --> Active: REACTIVATION (all blocks again)
+    Inactive --> Inactive: BLOCKED (still failing)

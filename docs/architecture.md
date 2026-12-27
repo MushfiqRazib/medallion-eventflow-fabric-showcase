@@ -1,27 +1,8 @@
 # Architecture on one page
 
-```mermaid
-flowchart LR
-    subgraph SRC["Source (ERP / master data)"]
-        T1["materials"]:::src
-        T2["products"]:::src
-        T3["hierarchy"]:::src
-        T4["content (translations)"]:::src
-    end
-    FN["Azure Function<br/>one raw file per event"]:::fn
-    BL[("Blob landing zone")]:::fn
-    BR["BRONZE<br/>immutable, idempotent"]:::bronze
-    SI["SILVER<br/>typed, event-grained"]:::silver
-    GG["GENERIC GOLD<br/>current state per key"]:::gold
-    DP["DATA PRODUCT<br/>Catalog Hub JSON"]:::dp
-    T1 & T2 & T3 & T4 --> FN --> BL --> BR --> SI --> GG --> DP
-    classDef src fill:#5b2a86,color:#fff;
-    classDef fn fill:#0072C6,color:#fff;
-    classDef bronze fill:#CD7F32,color:#fff;
-    classDef silver fill:#9E9E9E,color:#000;
-    classDef gold fill:#FFC93C,color:#000;
-    classDef dp fill:#6A4FBF,color:#fff;
-```
+![Architecture on one page](../blog/images/01-architecture.png)
+
+Source: `docs/diagrams/01-architecture.mmd` (render with `make diagrams`).
 
 ## What each layer is allowed to do
 

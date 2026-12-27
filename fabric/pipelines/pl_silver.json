@@ -19,8 +19,8 @@
           "secureInput": false
         },
         "typeProperties": {
-          "notebookId": "00000000-0000-0000-0000-000000000000",
-          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "notebookId": "{{notebook:nb_silver_materials}}",
+          "workspaceId": "{{workspace_id}}",
           "sessionTag": "eventflow-hourly",
           "parameters": {
             "SHUFFLE_PARTITIONS": {
@@ -52,8 +52,8 @@
           "secureInput": false
         },
         "typeProperties": {
-          "notebookId": "00000000-0000-0000-0000-000000000000",
-          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "notebookId": "{{notebook:nb_silver_products}}",
+          "workspaceId": "{{workspace_id}}",
           "sessionTag": "eventflow-hourly",
           "parameters": {
             "SHUFFLE_PARTITIONS": {
@@ -85,8 +85,8 @@
           "secureInput": false
         },
         "typeProperties": {
-          "notebookId": "00000000-0000-0000-0000-000000000000",
-          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "notebookId": "{{notebook:nb_silver_hierarchy}}",
+          "workspaceId": "{{workspace_id}}",
           "sessionTag": "eventflow-hourly",
           "parameters": {
             "SHUFFLE_PARTITIONS": {
@@ -118,8 +118,8 @@
           "secureInput": false
         },
         "typeProperties": {
-          "notebookId": "00000000-0000-0000-0000-000000000000",
-          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "notebookId": "{{notebook:nb_silver_content}}",
+          "workspaceId": "{{workspace_id}}",
           "sessionTag": "eventflow-hourly",
           "parameters": {
             "SHUFFLE_PARTITIONS": {

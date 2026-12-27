@@ -1,0 +1,16 @@
+flowchart LR
+    A["assembled_materials<br/>(today's truth)"] --> G["Gates<br/>every failing reason"]
+    G --> B["Six blocks<br/>core, names, product,<br/>hierarchy, channels, units"]
+    B --> H["One hash per block"]
+    H --> C{"Compare with<br/>feed_state<br/>(last delivered)"}
+    S[("feed_state")] --> C
+    C -->|"FULL / REACTIVATION / MOVE"| M["Message: all blocks"]
+    C -->|"UPDATE"| D["Message: changed blocks only"]
+    C -->|"DEACTIVATE"| X["Message: active = false"]
+    C -->|"UNCHANGED"| N["Nothing sent"]
+    C -->|"BLOCKED"| P[("feed_pending<br/>reasons")]
+    M & D & X --> U["Upload<br/>mapPartitions yields failures"]
+    U -->|"delivered"| S
+    U -->|"failed"| P
+    style P fill:#fde2e2,stroke:#c0392b
+    style S fill:#e3f2fd,stroke:#0072C6

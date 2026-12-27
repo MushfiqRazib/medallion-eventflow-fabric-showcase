@@ -1,0 +1,15 @@
+flowchart LR
+    subgraph Files["lh_eventflow / Files"]
+      L["landing/{topic}/yyyy/mm/dd/hh/*.json"]
+    end
+    subgraph Tables["lh_eventflow / Tables (Delta)"]
+      B["bronze_materials<br/>bronze_products<br/>bronze_hierarchy<br/>bronze_content<br/>+ quarantine tables, bronze_control"]
+      S["silver_* (typed, one row per event)<br/>silver_rejects, silver_control"]
+      G["gold_* (current state per key)<br/>gold_control, gold_unresolved_links"]
+      A["assembled_materials<br/>ref_language_* (versioned)"]
+      F["feed_state, feed_pending"]
+      D["pipeline_due (one row)<br/>pipeline_locks"]
+    end
+    L -->|"4 Bronze notebooks"| B -->|"4 Silver notebooks, Change Data Feed"| S -->|"4 Generic Gold notebooks"| G --> A --> F
+    B & S & G & F -.->|"due check"| D
+    Tables -.->|"SQL analytics endpoint"| E["pipeline Lookup"]
