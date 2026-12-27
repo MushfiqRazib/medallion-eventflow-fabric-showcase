@@ -43,3 +43,19 @@ def exit_with(value: str) -> str:
         return value
     notebookutils.notebook.exit(value)
     return value
+
+
+def onelake_writer(output: str) -> Callable[[], object]:
+    """A writer factory for a lakehouse folder (e.g. `Files/feed`), writing with `notebookutils` on the driver.
+
+    Use it with `product.engine.run(..., on_driver=True)`: the notebook API exists only on the driver."""
+    def factory() -> object:
+        import notebookutils as nbu
+
+        class Writer:
+            def write(self, name: str, content: bytes, metadata: object) -> None:
+                nbu.fs.put(f"{output.rstrip('/')}/{name}", content.decode(), True)   # True = overwrite
+
+        return Writer()
+
+    return factory

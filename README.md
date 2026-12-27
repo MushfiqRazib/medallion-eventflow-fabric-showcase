@@ -29,10 +29,10 @@ flowchart LR
 | **Silver** (config-driven, presence signal, Change Data Feed increments, rejects) | `src/eventflow/silver` | **done, tested** | 2 |
 | **Generic Gold** (fold of Silver history, presence-aware forward-fill) | `src/eventflow/gold` | **done, tested** | 2 |
 | **Assembly** (joins, unresolved-link ledger, translations from versioned reference data) | `src/eventflow/assembly`, `src/eventflow/reference` | **done, tested** | 2 |
-| Data product, full vs delta | — | planned | 3 |
+| **Data product** (gates, hashed blocks, last-emitted state, full/delta, failure-reporting delivery) | `src/eventflow/product` | **done, tested** | 3 |
 | Reliability, testing | — | planned | 4 |
 | **Hourly chain** as code (due check, idle skip, parameters) | `src/eventflow/pipeline.py` | **done, tested** | 5 |
-| **Fabric** notebooks (14, generated) and pipeline definitions (5, sanitised) | `fabric/`, `src/eventflow/fabric*.py` | **done**; notebooks run locally in tests, Fabric-only code (`fabric.py`) is not executed here | 1–5 |
+| **Fabric** notebooks (15, generated) and pipeline definitions (6, sanitised) | `fabric/`, `src/eventflow/fabric*.py` | **done**; notebooks run locally in tests, Fabric-only code (`fabric.py`) is not executed here | 1–5 |
 | **UAT-shaped dummy dataset** (20 materials, 10 products, 10 hierarchies) | `data/uat_replica`, `generator/replica.py` | **done, tested** | 1–2 |
 | Infra, go-live, lessons | — | planned | 5 |
 
@@ -47,7 +47,7 @@ pip install -e ".[spark,dev]"
 python -m eventflow.generator.make_events --samples data/samples   # readable scenario documents
 python -m eventflow.generator.make_events --landing lake/landing   # write the "blob" landing zone
 python -m eventflow.reference.seed --lake lake/delta                # governed language mappings
-python -m eventflow.pipeline --landing lake/landing --lake lake/delta   # Bronze, due check, Silver, Generic Gold, assembly
+python -m eventflow.pipeline --landing lake/landing --lake lake/delta --out lake/feed   # Bronze, due check, Silver, Gold, assembly, feed
 ```
 
 Each layer also has its own CLI (`python -m eventflow.bronze.loader`, `.silver.engine`, `.gold.engine`, `.assembly.engine`).
@@ -62,14 +62,15 @@ Expected `make demo` output (the second run finds nothing to do: idempotency plu
 bronze        materials  files=26 inserted=23 duplicates=1 quarantined=2
 bronze        products   files=3 inserted=3 duplicates=0 quarantined=0
 ...
-due           silver=True generic_gold=True assembly=True
+due           silver=True generic_gold=True assembly=True data_product=True
 silver        4 tables processed, 34 source rows
 generic_gold  7 tables processed, 70 source rows
 assembly      materials=12 open_unresolved_links=0
+data_product  scenarios={'FULL': 10, 'BLOCKED': 2} sent=10 failed=0 open_pending=2
 --- second hour: nothing new ---
 bronze        materials  files=0 inserted=0 duplicates=0 quarantined=0
 ...
-due           silver=False generic_gold=False assembly=False
+due           silver=False generic_gold=False assembly=False data_product=False
 silver        not due: skipped
 ```
 
@@ -105,11 +106,12 @@ src/eventflow/bronze/      discovery.py (arrival cursor) + loader.py (one Delta 
 src/eventflow/silver/      spec.py (configuration) + engine.py
 src/eventflow/gold/        engine.py (fold of Silver history)
 src/eventflow/assembly/    engine.py (joins, unresolved-link ledger)
+src/eventflow/product/     engine.py (consumer rules, last-emitted state, full/delta messages)
 src/eventflow/pipeline.py  the hourly chain: due check, idle skip, parameters
 src/eventflow/common/      local Spark + Delta session; storage.py (logical table -> local path or Fabric Tables/)
 src/eventflow/fabric*.py   Fabric-only helpers; generators for the notebooks and pipeline definitions
-fabric/notebooks/          14 Fabric-format notebooks (generated, thin wrappers)
-fabric/pipelines/          5 sanitised pipeline definitions (generated)
+fabric/notebooks/          15 Fabric-format notebooks (generated, thin wrappers)
+fabric/pipelines/          6 sanitised pipeline definitions (generated)
 data/uat_replica/          structure-only plan for the UAT-shaped dummy dataset
 tests/                     one test per behaviour; `-m spark` tests start a local Spark
 docs/                      architecture.md and ADRs
@@ -127,7 +129,7 @@ blog/                      the article drafts
 
 1. *Foundations: architecture, ingestion, Bronze* — `blog/01-act-1-foundations.md` (tag `act-1-foundations`)
 2. *Modeling the truth: Silver, Generic Gold, assembly* — `blog/02-act-2-modeling-the-truth.md` (tag `act-2-modeling-the-truth`)
-3. *Serving a consumer: the data product, full vs delta* — planned
+3. *Serving a consumer: the data product, full vs delta* — `blog/03-act-3-serving-a-consumer.md` (tag `act-3-serving-a-consumer`)
 4. *Reliability and testing* — planned
 5. *The pipeline chain: orchestration, infrastructure, go-live, lessons* — planned
 

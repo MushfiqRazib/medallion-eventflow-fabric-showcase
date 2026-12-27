@@ -68,6 +68,11 @@ def _params(topic: str | None, extra: str = "") -> str:
 DUE_PARAMS = ("\nFORCE_RUN = False                  # run every layer whether or not it looks due"
               "\nDAILY_PASS_HOUR_UTC = 3           # one unconditional pass per day"
               "\nNOW = None                         # ISO timestamp override, for replays and tests")
+PRODUCT_PARAMS = ("\nOUTPUT = \"Files/feed\"             # where the consumer feed is written (a lakehouse folder)"
+                  "\nALLOWED_TYPES = [\"MAT\"]           # the consumer's rules, as data"
+                  "\nVALID_SALES_ORGS = [\"1000\", \"2000\"]"
+                  "\nDESIGNATED_CHANNEL = \"00\""
+                  "\nNOW = None                         # ISO timestamp override, for replays and tests")
 
 
 def render(layer: str, topic: str | None) -> str:
@@ -80,6 +85,7 @@ def render(layer: str, topic: str | None) -> str:
         "generic_gold": f"Fold Silver history of {scope} into the current state per business key.",
         "assembly": "Join materials with products, hierarchy and translations; maintain the unresolved-link ledger.",
         "due": "Decide which layers have work and record it in `pipeline_due` for the pipeline's Lookup.",
+        "data_product": "Apply the consumer's rules, compare with what it was last told, and deliver full or delta messages.",
     }
     imports = {
         "bronze": "from pathlib import Path\n\nfrom eventflow.bronze import loader\nfrom eventflow.common.spark import tune\n"
@@ -88,6 +94,10 @@ def render(layer: str, topic: str | None) -> str:
         "generic_gold": "from eventflow.common.spark import tune\nfrom eventflow.gold import engine",
         "assembly": "from eventflow.assembly import engine\nfrom eventflow.common.spark import tune",
         "due": "from datetime import datetime, timezone\n\nfrom eventflow import pipeline\nfrom eventflow.common.spark import tune",
+        "data_product": ("import functools\nfrom datetime import datetime, timezone\nfrom pathlib import Path\n\n"
+                         "from eventflow.common.spark import tune\nfrom eventflow.fabric import onelake_writer\n"
+                         "from eventflow.ingestion.handler import LocalFolderWriter\n"
+                         "from eventflow.product import engine"),
     }
     setup = imports[layer] + "\n\ntune(spark, SHUFFLE_PARTITIONS)"
     extra = ""
@@ -100,6 +110,15 @@ def render(layer: str, topic: str | None) -> str:
         run = "result = engine.run(spark, LAKE, topics=(TOPIC,))"
     elif layer == "assembly":
         run = "result = engine.run(spark, LAKE)"
+    elif layer == "data_product":
+        run = ("now = datetime.fromisoformat(NOW) if NOW else datetime.now(timezone.utc)\n"
+               "rules = engine.FeedRules(tuple(ALLOWED_TYPES), tuple(VALID_SALES_ORGS), DESIGNATED_CHANNEL)\n"
+               "if LISTING == \"onelake\":      # notebookutils exists on the driver only, so the (small) batch is written from there\n"
+               "    factory, on_driver = onelake_writer(OUTPUT), True\n"
+               "else:\n"
+               "    factory, on_driver = functools.partial(LocalFolderWriter, Path(OUTPUT)), False\n"
+               "result = engine.run(spark, LAKE, factory, now, rules, on_driver)")
+        extra = PRODUCT_PARAMS
     else:
         run = ("now = datetime.fromisoformat(NOW) if NOW else datetime.now(timezone.utc)\n"
                "result = pipeline.evaluate_due(spark, LAKE, pipeline.Params(FORCE_RUN, DAILY_PASS_HOUR_UTC), now)")
@@ -114,6 +133,7 @@ def notebook_files() -> dict[str, str]:
     files = {f"nb_{layer}_{t}.py": render(layer, t) for layer in ("bronze", "silver", "generic_gold") for t in TOPICS}
     files["nb_assembly.py"] = render("assembly", None)
     files["nb_due_flags.py"] = render("due", None)
+    files["nb_data_product.py"] = render("data_product", None)
     return files
 
 

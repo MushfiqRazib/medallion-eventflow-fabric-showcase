@@ -118,7 +118,7 @@
         "typeProperties": {
           "source": {
             "type": "DataWarehouseSource",
-            "sqlReaderQuery": "SELECT silver_due, generic_gold_due, assembly_due FROM dbo.pipeline_due"
+            "sqlReaderQuery": "SELECT silver_due, generic_gold_due, assembly_due, data_product_due FROM dbo.pipeline_due"
           },
           "firstRowOnly": true,
           "datasetSettings": {
@@ -236,6 +236,50 @@
           "ifTrueActivities": [
             {
               "name": "Invoke_pl_assembly",
+              "type": "ExecutePipeline",
+              "dependsOn": [],
+              "policy": {
+                "secureInput": false
+              },
+              "typeProperties": {
+                "pipeline": {
+                  "referenceName": "00000000-0000-0000-0000-000000000000",
+                  "type": "PipelineReference"
+                },
+                "waitOnCompletion": true,
+                "parameters": {
+                  "shuffle_partitions": {
+                    "value": {
+                      "value": "@pipeline().parameters.shuffle_partitions",
+                      "type": "Expression"
+                    },
+                    "type": "int"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "If_data_product_due",
+        "type": "IfCondition",
+        "dependsOn": [
+          {
+            "activity": "If_assembly_due",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "expression": {
+            "value": "@equals(activity('Lookup_Due').output.firstRow.data_product_due, true)",
+            "type": "Expression"
+          },
+          "ifTrueActivities": [
+            {
+              "name": "Invoke_pl_data_product",
               "type": "ExecutePipeline",
               "dependsOn": [],
               "policy": {

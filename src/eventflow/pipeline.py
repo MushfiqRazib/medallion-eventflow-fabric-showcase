@@ -11,8 +11,9 @@ upstream layer is due, plus a forced run and a daily unconditional pass. It neve
 from __future__ import annotations
 
 import argparse
+import functools
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -26,9 +27,11 @@ from eventflow.bronze.discovery import LandedFile, now_us
 from eventflow.common import delta
 from eventflow.common.storage import Lake, bronze_table
 from eventflow.gold import engine as generic_gold
+from eventflow.ingestion.handler import LocalFolderWriter, RawWriter
+from eventflow.product import engine as data_product
 from eventflow.silver import engine as silver
 
-STAGES = ("bronze", "silver", "generic_gold", "assembly")
+STAGES = ("bronze", "silver", "generic_gold", "assembly", "data_product")
 DUE_TABLE = "pipeline_due"
 
 
@@ -39,6 +42,7 @@ class Params:
     daily_pass_hour_utc: int = 3            # one unconditional pass per day, a safety net for any gate bug
     shuffle_partitions: int = 16            # hourly batches are small: 200 near-empty partitions only cost time
     topics: tuple[str, ...] = TOPICS
+    rules: data_product.FeedRules = field(default_factory=data_product.FeedRules)
 
 
 def due_flags(spark: SparkSession, lake: Lake, params: Params, now: datetime) -> dict[str, bool]:
@@ -50,25 +54,36 @@ def due_flags(spark: SparkSession, lake: Lake, params: Params, now: datetime) ->
         delta.has_new_rows(spark, lake, e.source, delta.read_checkpoint(spark, lake, generic_gold.CONTROL, f"gold_{e.target}"))
         for t in params.topics for e in generic_gold.entities(t))
     assembly_state = not delta.exists(spark, lake, assembly.ASSEMBLED)
+    # the feed is also due when a delivery failed last time: the retry must not wait for upstream news
+    feed_state = (not delta.exists(spark, lake, data_product.FEED_STATE)
+                  or (delta.exists(spark, lake, data_product.FEED_PENDING)
+                      and not delta.read(spark, lake, data_product.FEED_PENDING)
+                      .where("resolved_at IS NULL AND reasons LIKE '%UPLOAD_FAILED%'").isEmpty()))
     everything = params.force_run or now.hour == params.daily_pass_hour_utc
     silver_due = everything or silver_state
     gold_due = everything or gold_state or silver_due          # upstream work implies downstream work
-    return {"silver": silver_due, "generic_gold": gold_due, "assembly": everything or assembly_state or gold_due}
+    assembly_due = everything or assembly_state or gold_due
+    return {"silver": silver_due, "generic_gold": gold_due, "assembly": assembly_due,
+            "data_product": everything or feed_state or assembly_due}
 
 
 def evaluate_due(spark: SparkSession, lake: Lake, params: Params, now: datetime) -> dict[str, bool]:
     """Compute the flags and keep them in a one-row Delta table, so a Lookup on the SQL analytics endpoint can read them
     (after an endpoint refresh) and the decision stays auditable."""
     flags = due_flags(spark, lake, params, now)
-    row = spark.createDataFrame([(flags["silver"], flags["generic_gold"], flags["assembly"], now.isoformat())],
-                                "silver_due boolean, generic_gold_due boolean, assembly_due boolean, evaluated_at string")
+    row = spark.createDataFrame([(flags["silver"], flags["generic_gold"], flags["assembly"], flags["data_product"],
+                                  now.isoformat())],
+                                "silver_due boolean, generic_gold_due boolean, assembly_due boolean, "
+                                "data_product_due boolean, evaluated_at string")
     row.write.format("delta").mode("overwrite").option("overwriteSchema", "true").save(delta.table_path(lake, DUE_TABLE))
     return flags
 
 
 def run_pipeline(spark: SparkSession, landing: Path, lake: Lake, params: Params = Params(),
                  clock: Callable[[], int] = now_us,
-                 discover: Callable[[str, int | None, int], list[LandedFile]] | None = None) -> dict[str, Any]:
+                 discover: Callable[[str, int | None, int], list[LandedFile]] | None = None,
+                 writer_factory: Callable[[], RawWriter] | None = None) -> dict[str, Any]:
+    """One hourly run. Without a `writer_factory` there is nowhere to deliver, so the data product stage is reported as such."""
     spark.conf.set("spark.sql.shuffle.partitions", str(params.shuffle_partitions))
     summary: dict[str, Any] = {"bronze": bronze.run(spark, landing, lake, params.topics, clock=clock, discover=discover)}
     # in Fabric: Refresh SQL analytics endpoint -> Lookup_Due. Here the flags are read from Delta directly.
@@ -77,7 +92,9 @@ def run_pipeline(spark: SparkSession, landing: Path, lake: Lake, params: Params 
     summary["due"] = due
     runners = {"silver": lambda: silver.run(spark, lake, params.topics),
                "generic_gold": lambda: generic_gold.run(spark, lake, params.topics),
-               "assembly": lambda: assembly.run(spark, lake)}
+               "assembly": lambda: assembly.run(spark, lake),
+               "data_product": lambda: (data_product.run(spark, lake, writer_factory, now, params.rules)
+                                        if writer_factory else "NO_OUTPUT")}
     for stage, runner in runners.items():
         summary[stage] = runner() if due[stage] else "NOT_DUE"
     return summary
@@ -92,8 +109,10 @@ def describe(summary: dict[str, Any]) -> str:
         result = summary[stage]
         if result == "NOT_DUE":
             lines.append(f"{stage:13s} not due: skipped")
-        elif stage == "assembly":
-            lines.append("assembly      " + " ".join(f"{k}={v}" for k, v in result.items()))
+        elif result == "NO_OUTPUT":
+            lines.append(f"{stage:13s} no output configured: skipped")
+        elif stage in ("assembly", "data_product"):
+            lines.append(f"{stage:13s} " + " ".join(f"{k}={v}" for k, v in result.items()))
         else:
             rows = sum(v.get("bronze_rows", v.get("silver_rows", 0)) for v in result.values())
             lines.append(f"{stage:13s} {len(result)} tables processed, {rows} source rows")
@@ -106,6 +125,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Run the hourly chain once: Bronze, due check, Silver, Generic Gold, Assembly.")
     ap.add_argument("--landing", type=Path, required=True)
     ap.add_argument("--lake", type=Path, required=True)
+    ap.add_argument("--out", type=Path, help="where the consumer feed is written (omit to skip the data product)")
     ap.add_argument("--force-run", action="store_true")
     ap.add_argument("--daily-pass-hour-utc", type=int, default=Params.daily_pass_hour_utc)
     ap.add_argument("--shuffle-partitions", type=int, default=Params.shuffle_partitions)
@@ -113,7 +133,8 @@ def main() -> None:
     spark = get_spark("eventflow-pipeline")
     spark.sparkContext.setLogLevel("ERROR")
     params = Params(args.force_run, args.daily_pass_hour_utc, args.shuffle_partitions)
-    print(describe(run_pipeline(spark, args.landing, args.lake, params)))
+    factory = functools.partial(LocalFolderWriter, args.out) if args.out else None
+    print(describe(run_pipeline(spark, args.landing, args.lake, params, writer_factory=factory)))
 
 
 if __name__ == "__main__":

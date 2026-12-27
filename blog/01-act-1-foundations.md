@@ -67,7 +67,7 @@ Service Bus (4 topics)
 | **Bronze** | one row per broker message, one table per topic | immutable raw log; idempotent; quarantine | change or drop a payload |
 | **Silver** | one row per event and key | typed columns, filtering, rejects, a *presence signal* | merge events |
 | **Generic Gold** | one row per business key | accumulate deltas into complete current state | contain one consumer's rules |
-| **Data product** | one message per entity per hour | apply the consumer's rules; full vs delta | be the only copy of the truth |
+| **Data product** | one message per change, full or delta | apply the consumer's rules; full vs delta | be the only copy of the truth |
 
 ### Four principles that shaped every decision
 
@@ -106,9 +106,10 @@ flowchart LR
       S["silver_materials (+ child tables)<br/>silver_products · silver_hierarchy<br/>silver_content (+ descriptions)<br/>silver_control, silver_rejects"]
       G["gold_* current state per key<br/>gold_control, gold_unresolved_links"]
       A["assembled_materials<br/>ref_language_* (versioned)"]
+      F["feed_state · feed_pending"]
       D["pipeline_due (one row)"]
     end
-    L -->|"4 Bronze notebooks"| B -->|"4 Silver notebooks · Change Data Feed"| S -->|"4 Generic Gold notebooks"| G --> A
+    L -->|"4 Bronze notebooks"| B -->|"4 Silver notebooks · Change Data Feed"| S -->|"4 Generic Gold notebooks"| G --> A --> F
     B & S & G -.->|"due check"| D
     Tables -.->|"SQL analytics endpoint"| E["pipeline Lookup"]
 ```
@@ -119,6 +120,7 @@ flowchart LR
 | Silver | `silver_<topic>` (+ child tables), `silver_rejects`, `silver_control` | `nb_silver_<topic>` ×4 |
 | Generic Gold | `gold_<entity>` per header and child, `gold_control`, `gold_unresolved_links` | `nb_generic_gold_<topic>` ×4 |
 | Assembly | `assembled_materials`, `ref_language_*` | `nb_assembly` |
+| Data product | `feed_state`, `feed_pending` (+ the feed files under `Files/`) | `nb_data_product` |
 | Orchestration | `pipeline_due` | `nb_due_flags` |
 
 The tables are linked by **commits, not by joins**: each layer remembers the last version of its source table it processed

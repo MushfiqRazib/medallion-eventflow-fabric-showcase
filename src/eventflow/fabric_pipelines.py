@@ -9,7 +9,7 @@ Shape of the hourly chain (`pl_hourly_main`):
 
     Invoke pl_bronze -> nb_due_flags -> Refresh SQL analytics endpoint -> Lookup_Due
         -> If silver_due -> Invoke pl_silver -> If generic_gold_due -> Invoke pl_generic_gold
-        -> If assembly_due -> Invoke pl_assembly
+        -> If assembly_due -> Invoke pl_assembly -> If data_product_due -> Invoke pl_data_product
 """
 
 from __future__ import annotations
@@ -80,8 +80,8 @@ def main_pipeline() -> dict[str, Any]:
                                          "<sql-endpoint-id>/refreshMetadata"}}
     lookup = {"name": "Lookup_Due", "type": "Lookup", "dependsOn": _depends("Refresh_SQL_analytics_endpoint"),
               "typeProperties": {"source": {"type": "DataWarehouseSource",
-                                            "sqlReaderQuery": "SELECT silver_due, generic_gold_due, assembly_due "
-                                                              "FROM dbo.pipeline_due"},
+                                            "sqlReaderQuery": "SELECT silver_due, generic_gold_due, assembly_due, "
+                                                              "data_product_due FROM dbo.pipeline_due"},
                                  "firstRowOnly": True,
                                  "datasetSettings": {"type": "DataWarehouseTable",
                                                      "externalReferences": {"connection": "<sql-endpoint-connection>"}}}}
@@ -97,7 +97,8 @@ def main_pipeline() -> dict[str, Any]:
         "activities": [invoke("pl_bronze", None, shuffle), due_notebook, refresh, lookup,
                        _due_gate("silver_due", "pl_silver", "Lookup_Due"),
                        _due_gate("generic_gold_due", "pl_generic_gold", "If_silver_due"),
-                       _due_gate("assembly_due", "pl_assembly", "If_generic_gold_due")]}}
+                       _due_gate("assembly_due", "pl_assembly", "If_generic_gold_due"),
+                       _due_gate("data_product_due", "pl_data_product", "If_assembly_due")]}}
 
 
 def pipeline_files() -> dict[str, dict[str, Any]]:
@@ -106,6 +107,7 @@ def pipeline_files() -> dict[str, dict[str, Any]]:
         "pl_silver": _chain("silver"),
         "pl_generic_gold": _chain("generic_gold"),
         "pl_assembly": _layer("nb_assembly"),
+        "pl_data_product": _layer("nb_data_product"),
         "pl_hourly_main": main_pipeline(),
     }
 

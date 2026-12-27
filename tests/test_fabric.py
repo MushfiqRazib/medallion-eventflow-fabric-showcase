@@ -1,3 +1,4 @@
+import functools
 import json
 from pathlib import Path
 
@@ -70,7 +71,7 @@ def test_activity_dependencies_resolve_and_the_chain_is_acyclic():
 def test_the_main_pipeline_gates_each_layer_on_a_flag_the_due_notebook_writes():
     main = pipeline_files()["pl_hourly_main"]["properties"]["activities"]
     flags = {a["name"].removeprefix("If_") for a in main if a["type"] == "IfCondition"}
-    assert flags == {"silver_due", "generic_gold_due", "assembly_due"}
+    assert flags == {"silver_due", "generic_gold_due", "assembly_due", "data_product_due"}
     lookup = next(a for a in main if a["name"] == "Lookup_Due")
     assert all(f in lookup["typeProperties"]["source"]["sqlReaderQuery"] for f in flags)
     order = [a["name"] for a in main]
@@ -86,6 +87,7 @@ def test_notebooks_run_locally_in_pipeline_order_and_agree_with_the_pipeline_mod
     from eventflow.fabric_notebooks import run_local
     from eventflow.generator.make_events import write_landing
     from eventflow.generator.scenarios import build
+    from eventflow.ingestion.handler import LocalFolderWriter
     from eventflow.reference import seed
     from helpers import clock_at, table
 
@@ -101,25 +103,33 @@ def test_notebooks_run_locally_in_pipeline_order_and_agree_with_the_pipeline_mod
         out = run_local(nb / f"nb_bronze_{topic}.py", spark, TOPIC=topic, **base)
         assert out["files"] > 0
     flags = run_local(nb / "nb_due_flags.py", spark, **base, NOW="2026-01-10T20:00:00+00:00")
-    assert flags == {"silver": True, "generic_gold": True, "assembly": True}
+    assert flags == {"silver": True, "generic_gold": True, "assembly": True, "data_product": True}
     for layer in ("silver", "generic_gold"):
         for topic in TOPICS:
             run_local(nb / f"nb_{layer}_{topic}.py", spark, TOPIC=topic, **base)
     assert run_local(nb / "nb_assembly.py", spark, **base)["materials"] > 0
+    feed_a = tmp_path / "feed_a"
+    sent = run_local(nb / "nb_data_product.py", spark, OUTPUT=str(feed_a), **base)
+    assert sent["sent"] > 0 and sent["failed"] == 0 and any(feed_a.rglob("*.json"))
 
     # B: the same chain as one local call
     lake_b = tmp_path / "lake_b"
     seed.seed(spark, lake_b, REFERENCE)
-    first = pipeline.run_pipeline(spark, landing, lake_b, clock=clock_at(12))
+    feed_b = tmp_path / "feed_b"
+    first = pipeline.run_pipeline(spark, landing, lake_b, clock=clock_at(12),
+                                  writer_factory=functools.partial(LocalFolderWriter, feed_b))
     for t in ("materials", "content"):
         assert table(spark, Path(lake_a), f"bronze_{t}").count() == table(spark, lake_b, f"bronze_{t}").count()
     assert table(spark, Path(lake_a), "assembled_materials").count() == table(spark, lake_b, "assembled_materials").count()
-    assert first["due"] == {"silver": True, "generic_gold": True, "assembly": True}
+    assert first["due"] == {"silver": True, "generic_gold": True, "assembly": True, "data_product": True}
+    assert first["data_product"]["sent"] == sent["sent"]                       # notebook and pipeline agree
 
     # a second hour with nothing new: Bronze reads nothing, and no downstream layer is due
-    second = pipeline.run_pipeline(spark, landing, lake_b, clock=clock_at(12.02))
+    factory = functools.partial(LocalFolderWriter, feed_b)
+    second = pipeline.run_pipeline(spark, landing, lake_b, clock=clock_at(12.02), writer_factory=factory)
     assert sum(s["inserted"] for s in second["bronze"].values()) == 0
-    assert second["due"] == {"silver": False, "generic_gold": False, "assembly": False}
-    assert second["silver"] == second["generic_gold"] == second["assembly"] == "NOT_DUE"
-    forced = pipeline.run_pipeline(spark, landing, lake_b, pipeline.Params(force_run=True), clock=clock_at(12.04))
-    assert forced["assembly"] != "NOT_DUE"
+    assert second["due"] == {"silver": False, "generic_gold": False, "assembly": False, "data_product": False}
+    assert {second[s] for s in ("silver", "generic_gold", "assembly", "data_product")} == {"NOT_DUE"}
+    forced = pipeline.run_pipeline(spark, landing, lake_b, pipeline.Params(force_run=True), clock=clock_at(12.04),
+                                   writer_factory=factory)
+    assert forced["assembly"] != "NOT_DUE" and forced["data_product"]["sent"] == 0   # forced run, nothing changed: nothing sent

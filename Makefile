@@ -32,14 +32,14 @@ test:             ## all tests (starts a local Spark session)
 
 demo: clean landing ## land events, seed reference data, run the hourly chain twice (the second run finds nothing to do)
 	$(PY) -m eventflow.reference.seed --lake lake/delta
-	$(PY) -m eventflow.pipeline --landing lake/landing --lake lake/delta
+	$(PY) -m eventflow.pipeline --landing lake/landing --lake lake/delta --out lake/feed
 	@echo "--- second hour: nothing new ---"
-	$(PY) -m eventflow.pipeline --landing lake/landing --lake lake/delta
+	$(PY) -m eventflow.pipeline --landing lake/landing --lake lake/delta --out lake/feed
 
 replica: clean    ## the UAT-shaped dummy dataset (20 materials, 10 products, 10 hierarchies) through the hourly chain
 	$(PY) -m eventflow.generator.make_events --replica data/uat_replica/plan.json --landing lake/landing
 	$(PY) -m eventflow.reference.seed --lake lake/delta
-	$(PY) -m eventflow.pipeline --landing lake/landing --lake lake/delta
+	$(PY) -m eventflow.pipeline --landing lake/landing --lake lake/delta --out lake/feed
 
 clean:
 	rm -rf lake spark-warehouse metastore_db derby.log
