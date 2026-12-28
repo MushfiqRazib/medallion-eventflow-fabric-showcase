@@ -26,3 +26,9 @@ variable "topics" {
   type    = list(string)
   default = ["materials", "products", "hierarchy", "content"]
 }
+
+variable "bulk_load_enabled" {
+  type        = bool
+  default     = false
+  description = "Create the temporary bulk-load topic and its dedicated Function App. Turn it on for the go-live baseline, then off (and apply) once the topic is drained."
+}

@@ -51,6 +51,7 @@ class Delivery:
     content_type: str = "application/json"
     correlation_id: str = ""
     ingested_at: datetime | None = None    # when this function run wrote the file (defaults to now)
+    full_load: bool = False                # a one-off baseline from a temporary topic: ranks below every live event
 
 
 def _envelope(body: bytes) -> dict:
@@ -82,18 +83,22 @@ def wrap(delivery: Delivery) -> bytes:
         return delivery.body
     ingested = (delivery.ingested_at or datetime.now(timezone.utc)).astimezone(timezone.utc)
     enqueued = delivery.enqueued_time.astimezone(timezone.utc)
+    service_bus = {
+        "message_id": delivery.message_id,
+        # A baseline must never outrank a live event: Gold orders by this number, so a full load carries 0 and keeps its real number aside.
+        "sequence_number": 0 if delivery.full_load else (delivery.broker_sequence or 0),
+        "enqueued_time_utc": enqueued.isoformat(),
+        "delivery_count": delivery.delivery_count,
+        "content_type": delivery.content_type,
+        "correlation_id": delivery.correlation_id,
+        "topic_name": delivery.topic,
+        "subscription_name": delivery.subscription,
+    }
+    if delivery.full_load:
+        service_bus["original_sequence_number"] = delivery.broker_sequence or 0
     doc = {
         "source_metadata": {
-            "service_bus": {
-                "message_id": delivery.message_id,
-                "sequence_number": delivery.broker_sequence or 0,
-                "enqueued_time_utc": enqueued.isoformat(),
-                "delivery_count": delivery.delivery_count,
-                "content_type": delivery.content_type,
-                "correlation_id": delivery.correlation_id,
-                "topic_name": delivery.topic,
-                "subscription_name": delivery.subscription,
-            },
+            "service_bus": service_bus,
             "event_envelope": {k: v for k, v in body.items() if k != "data"},
         },
         "ingestion_metadata": {
@@ -101,7 +106,7 @@ def wrap(delivery: Delivery) -> bytes:
             "batch_window_start": enqueued.replace(minute=0, second=0, microsecond=0).isoformat(),
             "batch_window_end": ingested.isoformat(),
             "business_key": _business_key(delivery, body),
-            "processing_node": "azure-function",
+            "processing_node": "azure-function-full-load" if delivery.full_load else "azure-function",
         },
         "data": body.get("data"),
     }

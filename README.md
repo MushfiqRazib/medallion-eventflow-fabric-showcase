@@ -25,6 +25,7 @@ flowchart LR
 | Fictional data + 14 scenarios | `src/eventflow/generator`, `data/samples` | done | 1 |
 | Raw-file naming + ingestion handler | `src/eventflow/ingestion` | **done, tested** | 1 |
 | Azure Function (Service Bus → Blob), 4 triggers | `ingestion/` | **done** (registration tested; deploy needs Azure) | 1 |
+| Second Function App for a one-off bulk load (temporary topic, sequence number 0) | `ingestion_fullload/`, `tests/test_fullload.py` | **done** (ordering rule tested; deploy needs Azure) | 5 |
 | **Bronze** (one Delta table per topic, arrival cursor, idempotent MERGE, quarantine) | `src/eventflow/bronze` | **done, tested** | 1 |
 | **Silver** (config-driven, presence signal, Change Data Feed increments, rejects) | `src/eventflow/silver` | **done, tested** | 2 |
 | **Generic Gold** (fold of Silver history, presence-aware forward-fill) | `src/eventflow/gold` | **done, tested** | 2 |
@@ -101,6 +102,7 @@ One scenario per failure mode taught in the series. Each is a small JSON documen
 
 ```
 src/eventflow/generator/   scenarios.py (S0..S13), replica.py (UAT-shaped dummy data) + make_events.py (CLI)
+ingestion/ ingestion_fullload/   the two Function Apps (hourly topics; temporary bulk-load topic)
 src/eventflow/ingestion/   blob_naming.py (file-name contract) + handler.py (message -> wrapped raw file)
 src/eventflow/bronze/      discovery.py (arrival cursor) + loader.py (one Delta table per topic)
 src/eventflow/silver/      spec.py (configuration) + engine.py

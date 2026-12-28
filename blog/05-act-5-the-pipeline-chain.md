@@ -120,7 +120,32 @@ live at a different path, and an index-based rewrite does not follow them. Named
 
 Child pipelines are created first and the main pipeline refers to them, so there is no cycle in the dependency graph.
 
-## 5. What the first weeks looked like
+## 5. The go-live bulk load: more than 350,000 materials through a temporary topic
+
+An hourly feed carries *changes*. On the day you switch it on, the consumer needs a *baseline*: every material in scope, as of now. Without one, Gold would contain only the
+materials that happened to change after go-live. So before the first live hour, the pipeline had to build the initial production state for materials, in Generic Gold and in the data product.
+
+**It was a joint decision, not an engineering detail.** Four parties had to agree: the source-system team, the data-services team that publishes the topics, our platform team and the consumer's team.
+The agreement: the source side would publish **more than 350,000 material full-load events to a temporary topic**, using the same event contract as the live topic, and we would ingest them
+through our normal pipeline instead of building a second, special ingestion path. Reusing the contract is what made the baseline replayable, testable and idempotent for free.
+
+How it was built:
+
+- **A dedicated Function App for the temporary topic** (`ingestion_fullload/`: one trigger, the same handler, the same landing folder). A burst of that size must not share a backlog, concurrency or scale settings with the
+  hourly app, and the whole app can be deleted once the topic is drained.
+- **Sequence number 0.** Every file from that topic carries `sequence_number: 0`, and keeps the real number in `original_sequence_number`. Generic Gold orders a key's history by sequence number (Part 2), so the baseline
+  sorts below every live event: it fills what no live event said and never overwrites what one did. Live traffic kept flowing during the load, so this was not optional. (Test: `tests/test_fullload.py`.)
+- **Hourly runs, in batches.** The baseline was not loaded in one run. Each hourly run took a capped slice (a limit on files per batch and on minutes per run), so a bulk run could never overrun its schedule or starve the live topics;
+  Silver and Generic Gold then built the baseline up hour by hour. The demo repository does not include the cap, only the ordering rule that makes any batching safe.
+- **A cursor that moves with the work.** A capped run must advance its arrival cursor to what it actually loaded, not to the time it started, or the unloaded remainder falls behind the cursor and is skipped forever. We found this on the bulk path and fixed it permanently.
+- **Settings for the window, with a revert note.** Silver and Generic Gold for materials ran with a higher shuffle-partition count and a longer run limit while the load was in progress. Both went on a revert list (the checklist below).
+- **The data product's first pass.** Once Generic Gold held the baseline, the first data-product runs classified those materials as `FULL` (Part 3: never delivered before), which is the initial consumer state and the starting point for every delta after it.
+- **Retire it.** When the topic was drained, the temporary topic, its subscription, its connection setting and the extra app were removed.
+
+Two lessons. First, **a baseline is a different kind of event with a different precedence**, so give it one explicitly rather than hoping arrival order does the right thing. Second,
+**the hardest part was not code**: agreeing who publishes what, when live traffic may overlap, and who owns the revert list took more calls than the function did.
+
+## 6. What the first weeks looked like
 
 The numbers below are from the real pipeline this series is modelled on (names changed), read from the Fabric Monitor hub.
 
@@ -132,7 +157,7 @@ The numbers below are from the real pipeline this series is modelled on (names c
 That shape is the point of the due flags. The pipeline does not get faster at doing the same work; it stops doing work that is not there. The 10-minute floor is the fixed cost of the
 chain (Bronze listing, the due check, the endpoint refresh, the lookup); everything above it is proportional to what actually arrived.
 
-## 6. The go-live checklist
+## 7. The go-live checklist
 
 Written backwards from what went wrong, in a form you can reuse. Each line is a thing that was either caught late or nearly caught late.
 
@@ -140,16 +165,16 @@ Written backwards from what went wrong, in a form you can reuse. Each line is a 
 |---|---|
 | **No environment name hard-coded in any notebook.** Paths use a prefix parameter that is empty in production. | A notebook that says `uat` will happily write to the wrong place in production. |
 | **Required variables have no default.** | A production variable that silently defaults to the non-production value is the most dangerous kind of default. |
-| **The topic list is configuration, in one place.** Adding a topic is a setting in the function, a secret, a table and a test. | We discovered a fifth feed (a one-off full load) late, when app settings were already create-time only. |
+| **The topic list is configuration, in one place.** Adding a topic is a setting in the function, a secret, a table and a test. | The temporary bulk-load topic (section 5) was a fifth feed agreed by four teams; it had to be added when app settings were already create-time only. |
 | **Function app settings: decide who owns them after creation.** | With `ignore_changes` on settings, a topic added later is silently ignored by the next apply. |
 | **Secrets live in Key Vault; notebooks read them at run time.** | Nothing sensitive in notebook source or pipeline JSON. |
 | **The first run is not an hourly run.** It reads everything (no cursor yet). | Raise shuffle partitions for the bulk window and write the revert on the checklist. |
-| **Every setting that exists for a window has a revert note.** | Bulk-load settings stay forever if nobody wrote down that they were temporary. |
+| **Every setting that exists for a window has a revert note.** Include the temporary topic, its subscription, its connection setting and the extra Function App. | Bulk-load settings stay forever if nobody wrote down that they were temporary. |
 | **Compare the committed pipeline with the live one before every apply.** | A timeout changed by hand in the UI is reverted by the next deploy. |
 | **A replay procedure exists and has been rehearsed.** | Part 4: forget the checkpoints, run again, fingerprint. |
 | **A daily unconditional pass is on.** | It is the safety net for a gate bug you have not met yet. |
 
-## 7. Lessons
+## 8. Lessons
 
 These are the ones I would tell myself on day one. Each is a sentence I now believe, with the incident behind it.
 
@@ -160,7 +185,7 @@ These are the ones I would tell myself on day one. Each is a sentence I now beli
 5. **Never swallow an upload error.** A path that logged a failure, appended to the manifest and advanced the watermark lost data silently. Raise before you advance state; put the failure in a ledger.
 6. **Nulls are values.** An explicit `null` that clears a field and an absent field are different facts (Part 2). Every layer that treats them alike is a bug waiting for the right data.
 7. **Fix the symptom you can reproduce, then ask what the test should have been.** Every bug above became a fixture in the scenario library. That library, not the pipeline, is the most reusable thing we built.
-8. **Write the decision down with the alternative you rejected.** Nine ADRs in this repo; the rejected alternatives are what a new colleague actually needs.
+8. **Write the decision down with the alternative you rejected.** Ten ADRs in this repo; the rejected alternatives are what a new colleague actually needs.
 9. **Capacity thinking applies to your tests.** A suite that dies at the 44th test is a production incident in miniature (Part 4).
 10. **Be honest about what you did not test.** The Fabric wiring and the Terraform in this series are sketches; the logic under them is tested. Say which is which.
 

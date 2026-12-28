@@ -99,3 +99,28 @@ def test_function_app_registers_one_trigger_per_topic():
     names = sorted(f.get_function_name() for f in module.app.get_functions())
     assert names == ["ingest_content", "ingest_hierarchy", "ingest_materials", "ingest_products"]
     assert isinstance(module.app, func.FunctionApp)
+
+
+def test_a_full_load_message_ranks_below_every_live_event_and_keeps_its_real_number(tmp_path):
+    event = build(["S0"])[4]
+    live = json.loads((tmp_path / process(delivery_of(event), LocalFolderWriter(tmp_path))).read_text())
+    seed = replace(delivery_of(event), full_load=True)
+    name = process(seed, LocalFolderWriter(tmp_path / "bulk"))
+    bulk = json.loads((tmp_path / "bulk" / name).read_text())
+    assert live["source_metadata"]["service_bus"]["sequence_number"] == event.sequence
+    assert bulk["source_metadata"]["service_bus"]["sequence_number"] == 0
+    assert bulk["source_metadata"]["service_bus"]["original_sequence_number"] == event.sequence
+    assert bulk["ingestion_metadata"]["processing_node"] == "azure-function-full-load"
+    assert bulk["data"] == live["data"]
+
+
+def test_the_full_load_function_app_has_one_trigger_on_the_temporary_topic():
+    pytest.importorskip("azure.functions")
+    import importlib.util
+    import pathlib
+
+    path = pathlib.Path(__file__).parents[1] / "ingestion_fullload" / "function_app.py"
+    spec = importlib.util.spec_from_file_location("function_app_fullload", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert [f.get_function_name() for f in module.app.get_functions()] == ["ingest_materials_full_load"]

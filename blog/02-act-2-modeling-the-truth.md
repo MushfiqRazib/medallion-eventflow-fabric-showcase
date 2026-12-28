@@ -222,6 +222,10 @@ the Gold row. The consequence is the property worth designing for:
 
 A test proves it: the same events delivered in one batch and in two batches **newest-first** produce identical Gold tables.
 
+**The order key has a second job at go-live.** The fold orders each key's history by `sequence_number` first. A one-off bulk baseline (Part 5) is stamped with sequence number `0`, so it sorts
+*before* every live event. The baseline therefore fills fields no live event ever sent, and can never overwrite something a live event said later, even when the baseline files arrive last.
+`tests/test_fullload.py` shows exactly that: a seed arrives after two live updates and the live name still wins, while a field only the seed knew (a building group) is still filled.
+
 ### Engineer's technique: presence-aware forward-fill with a window
 
 For each attribute, carry forward the value of the last event whose `changed_columns` contains it:

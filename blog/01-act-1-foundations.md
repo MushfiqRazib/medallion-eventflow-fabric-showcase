@@ -173,6 +173,9 @@ sender id at all. A key you can rely on has to exist on every topic.
 The logic lives in a plain Python handler (`process(delivery, writer)`), so all of this is unit-tested without Azure;
 the Azure Function is a 30-line wrapper with one Service Bus trigger per topic.
 
+*One more trigger appears at go-live (Part 5): a temporary topic that carries a one-off bulk load of more than 350,000 material events. It gets its own small Function App
+(`ingestion_fullload/`) and the same handler; the only difference is a `full_load` flag that stamps sequence number 0 on every file, for a reason Part 2's Gold section explains.*
+
 ---
 
 ## 3. Bronze: boring on purpose

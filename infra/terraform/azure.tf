@@ -114,3 +114,60 @@ resource "azurerm_role_assignment" "function_writes" {
   role_definition_name = "Storage Blob Data Contributor"
   principal_id         = azurerm_linux_function_app.ingestion.identity[0].principal_id
 }
+
+# ---- Temporary: one-off bulk load (go-live baseline). Remove by setting bulk_load_enabled = false. ----
+
+resource "azurerm_servicebus_topic" "full_load" {
+  count        = var.bulk_load_enabled ? 1 : 0
+  name         = "materials-full-load"
+  namespace_id = azurerm_servicebus_namespace.this.id
+}
+
+resource "azurerm_servicebus_subscription" "full_load" {
+  count              = var.bulk_load_enabled ? 1 : 0
+  name               = "eventflow-fullload"
+  topic_id           = azurerm_servicebus_topic.full_load[0].id
+  max_delivery_count = 10
+}
+
+resource "azurerm_linux_function_app" "full_load" {
+  count                      = var.bulk_load_enabled ? 1 : 0
+  name                       = "func-${var.name_prefix}-fullload${local.suffix}"
+  resource_group_name        = azurerm_resource_group.this.name
+  location                   = azurerm_resource_group.this.location
+  service_plan_id            = azurerm_service_plan.function.id
+  storage_account_name       = azurerm_storage_account.function.name
+  storage_account_access_key = azurerm_storage_account.function.primary_access_key
+
+  identity {
+    type = "SystemAssigned"
+  }
+
+  site_config {
+    application_stack {
+      python_version = "3.11"
+    }
+  }
+
+  app_settings = {
+    ENVIRONMENT                                    = local.path_prefix
+    RAW_CONTAINER                                  = azurerm_storage_container.landing.name
+    SERVICEBUS_CONNECTION__fullyQualifiedNamespace = "${azurerm_servicebus_namespace.this.name}.servicebus.windows.net"
+    SB_TOPIC_FULLLOAD_MATERIALS                    = azurerm_servicebus_topic.full_load[0].name
+    SB_SUB_FULLLOAD_MATERIALS                      = azurerm_servicebus_subscription.full_load[0].name
+  }
+}
+
+resource "azurerm_role_assignment" "full_load_receives" {
+  count                = var.bulk_load_enabled ? 1 : 0
+  scope                = azurerm_servicebus_namespace.this.id
+  role_definition_name = "Azure Service Bus Data Receiver"
+  principal_id         = azurerm_linux_function_app.full_load[0].identity[0].principal_id
+}
+
+resource "azurerm_role_assignment" "full_load_writes" {
+  count                = var.bulk_load_enabled ? 1 : 0
+  scope                = azurerm_storage_account.landing.id
+  role_definition_name = "Storage Blob Data Contributor"
+  principal_id         = azurerm_linux_function_app.full_load[0].identity[0].principal_id
+}

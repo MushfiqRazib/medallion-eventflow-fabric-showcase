@@ -36,6 +36,7 @@ class Event:
     raw: str | None = None                 # replaces the file content (malformed payloads)
     omit_id: bool = False                  # the landed file has no broker message id (e.g. a hand-replayed file)
     deliveries: int = 1                    # >1 = the broker redelivers; each delivery is a separate file
+    full_load: bool = False                # delivered by the temporary bulk-load topic (sequence number 0 in the landed file)
     event_id: str = ""
     sequence: int = 0
     note: str = ""
@@ -63,7 +64,7 @@ class Event:
             topic=self.topic, body=json.dumps(self.broker_body(), ensure_ascii=False).encode(),
             message_id=self.event_id, enqueued_time=self.arrival, delivery_count=number,
             broker_sequence=self.sequence, correlation_id=f"corr-{self.event_id}",
-            ingested_at=self.arrival + (number - 1) * REDELIVERY_GAP,
+            ingested_at=self.arrival + (number - 1) * REDELIVERY_GAP, full_load=self.full_load,
         )
 
     def envelope(self) -> dict[str, Any]:
