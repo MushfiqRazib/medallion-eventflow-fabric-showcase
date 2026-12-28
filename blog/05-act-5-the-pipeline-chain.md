@@ -120,7 +120,19 @@ live at a different path, and an index-based rewrite does not follow them. Named
 
 Child pipelines are created first and the main pipeline refers to them, so there is no cycle in the dependency graph.
 
-## 5. The go-live checklist
+## 5. What the first weeks looked like
+
+The numbers below are from the real pipeline this series is modelled on (names changed), read from the Fabric Monitor hub.
+
+- **Before tuning**, one busy-hour run of the whole chain took **78 minutes**. Profiling its Spark event logs (ten Spark applications per run) showed where the time went:
+  session start paid by every notebook, validation cells that ran on every hour, idle topics that still did DDL and control commits, and many tiny Delta jobs.
+- **After go-live**, in the 24 hours I checked, **all 17 completed hourly runs finished in under 50 minutes** (the longest was 49 minutes 28 seconds; busy hours ran 40 to 49 minutes).
+  Hours with no new events ran in **about 10 to 11 minutes**, with the transition hours in between at 22 to 23 minutes.
+
+That shape is the point of the due flags. The pipeline does not get faster at doing the same work; it stops doing work that is not there. The 10-minute floor is the fixed cost of the
+chain (Bronze listing, the due check, the endpoint refresh, the lookup); everything above it is proportional to what actually arrived.
+
+## 6. The go-live checklist
 
 Written backwards from what went wrong, in a form you can reuse. Each line is a thing that was either caught late or nearly caught late.
 
@@ -137,7 +149,7 @@ Written backwards from what went wrong, in a form you can reuse. Each line is a 
 | **A replay procedure exists and has been rehearsed.** | Part 4: forget the checkpoints, run again, fingerprint. |
 | **A daily unconditional pass is on.** | It is the safety net for a gate bug you have not met yet. |
 
-## 6. Lessons
+## 7. Lessons
 
 These are the ones I would tell myself on day one. Each is a sentence I now believe, with the incident behind it.
 
