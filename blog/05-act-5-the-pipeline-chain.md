@@ -3,7 +3,7 @@
 **Part 5 of 5 · Act V: Running it for real · A Medallion architecture that survived go-live**
 *The main pipeline and its parameters, the "refresh the SQL endpoint, then look up what is due" step, session sharing, infrastructure as code, a go-live checklist, and the lessons.*
 
-> Fictional data and fictional names throughout. Code: `github.com/<you>/medallion-eventflow-showcase` · tag `act-5-the-pipeline-chain`.
+> Fictional data and fictional names throughout. Code: `github.com/MushfiqRazib/medallion-eventflow-fabric-showcase` · tag `act-5-the-pipeline-chain`.
 > The Fabric artefacts in `fabric/` and `infra/` are **sanitised sketches** generated from the same code the tests run. The pipeline JSON and the Terraform are
 > illustrative: the logic is tested locally, the Fabric and Azure wiring is not applied by the test suite.
 

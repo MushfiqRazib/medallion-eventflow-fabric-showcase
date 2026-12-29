@@ -3,8 +3,7 @@
 **Part 2 of 5 · Act II: Modeling the truth · A Medallion architecture that survived go-live**
 *Silver that remembers what each event carried, Generic Gold that accumulates sparse deltas, and joining four topics that never arrive together.*
 
-> Fictional data throughout. Code: `github.com/<you>/medallion-eventflow-showcase` · tag `act-2-modeling-the-truth`.
-> **Status of this draft:** all three sections are written and backed by tests; diagrams still to export.
+> Fictional data throughout. Code: `github.com/MushfiqRazib/medallion-eventflow-fabric-showcase` · tag `act-2-modeling-the-truth`.
 
 **The series:** 1 Foundations · **2 Modeling the truth** · 3 Serving a consumer · 4 Reliability and testing · 5 The pipeline chain.
 

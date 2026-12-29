@@ -3,7 +3,7 @@
 **Part 4 of 5 · Act IV: Reliability and testing · A Medallion architecture that survived go-live**
 *A lease lock built from one Delta `MERGE`, why "version changed" is not "there is news", a dry-run that names who is owed a message, replay as a feature, and how to test a Spark pipeline against a simulated clock.*
 
-> Fictional data throughout. Code: `github.com/<you>/medallion-eventflow-showcase` · tag `act-4-reliability-and-testing`.
+> Fictional data throughout. Code: `github.com/MushfiqRazib/medallion-eventflow-fabric-showcase` · tag `act-4-reliability-and-testing`.
 
 **The series:** 1 Foundations · 2 Modeling the truth · 3 Serving a consumer · **4 Reliability and testing** · 5 The pipeline chain.
 

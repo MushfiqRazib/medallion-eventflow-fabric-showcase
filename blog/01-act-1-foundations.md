@@ -1,4 +1,6 @@
-# An Event Stream Is Not a Table: Building the Foundations of a Medallion Pipeline That Survived Go-Live
+# Medallion Architecture on Fabric, Part 1: An Event Stream Is Not a Table — The Foundations
+
+*Foundations of an hourly Azure and Fabric pipeline that went live in production: ingestion, Bronze, and the bugs that raise no error.*
 
 **Part 1 of 5 · Act I: Foundations · Azure, Microsoft Fabric, Spark and Delta Lake**
 *The problem, the architecture on one page, ingestion, and the Bronze layer.*
@@ -17,7 +19,7 @@ I will not walk you through a product tour. Each part starts from a problem, sho
 Everything is reproducible. The company, the keys and the numbers are **fictional**, and the repo runs on your laptop.
 The patterns are real; the data is not.
 
-> All companies, keys and numbers in this series are **fictional**. The patterns come from running a production pipeline; the data in the repo is invented, and its *shape* (envelopes, sparse deltas, arrival patterns) is measured from a real test feed. Code: `github.com/<you>/medallion-eventflow-showcase` · tag `act-1-foundations`.
+> All companies, keys and numbers in this series are **fictional**. The patterns come from running a production pipeline; the data in the repo is invented, and its *shape* (envelopes, sparse deltas, arrival patterns) is measured from a real test feed. Code: [https://github.com/MushfiqRazib/medallion-eventflow-fabric-showcase](https://github.com/MushfiqRazib/medallion-eventflow-fabric-showcase) · tag `act-1-foundations`.
 >
 > **About the Fabric parts.** The repo runs the same Spark and Delta code locally so you can try it. In Fabric the code is attached to a Spark Environment as a package and called from thin notebooks (`fabric/notebooks/`) that pipelines orchestrate (`fabric/pipelines/`). *Same logic, packaged for testing* — these are not our production notebooks.
 
@@ -72,7 +74,7 @@ Service Bus (4 topics)
 | ---------------------- | ----------------------------------------------- | ------------------------------------------------------- | ----------------------------- |
 | Landing                | one file per event                              | keep exactly what arrived                               | interpret it                  |
 | **Bronze**       | one row per broker message, one table per topic | immutable raw log; idempotent; quarantine               | change or drop a payload      |
-| **Silver**       | one row per event and key                       | typed columns, filtering, rejects, a*presence signal* | merge events                  |
+| **Silver**       | one row per event and key                       | typed columns, filtering, rejects, a *presence signal* | merge events                  |
 | **Generic Gold** | one row per business key                        | accumulate deltas into complete current state           | contain one consumer's rules  |
 | **Data product** | one message per change, full or delta           | apply the consumer's rules; full vs delta               | be the only copy of the truth |
 
@@ -163,7 +165,7 @@ sender id at all. A key you can rely on has to exist on every topic.
 | Situation                     | Behaviour                                                 | Why                                                                       |
 | ----------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------- |
 | Payload is not valid JSON     | **still written**, key falls back to the message id | dropping it would hide the problem; Bronze quarantines it with a reason   |
-| Storage write fails           | the function**raises**                              | the broker redelivers, then dead-letters after the maximum delivery count |
+| Storage write fails           | the function **raises**                              | the broker redelivers, then dead-letters after the maximum delivery count |
 | Same delivery processed twice | same name,`overwrite=True`                              | a retry is idempotent                                                     |
 | Broker redelivers             | `_d2` file                                              | whether it is a duplicate is Bronze's decision                            |
 
@@ -181,9 +183,9 @@ next to lineage columns that let you trace any downstream value back to the exac
 | Column                                                                                           | Why it exists                                                                                                   |
 | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
 | `event_id` (= broker message id), `topic`, `event_type`, `event_ts`, `sequence_number` | the envelope, parsed                                                                                            |
-| `broker_enqueued_at`, `delivery_count`, `function_ingested_at`                             | the*golden thread*: broker → function → Bronze                                                              |
+| `broker_enqueued_at`, `delivery_count`, `function_ingested_at`                             | the *golden thread*: broker → function → Bronze                                                              |
 | `payload`                                                                                      | the whole landed document, untouched — Silver can always be rebuilt from it                                    |
-| `payload_sha256`                                                                               | hash of the**sender's** content (header + data), not the file: tells a harmless duplicate from a conflict |
+| `payload_sha256`                                                                               | hash of the **sender's** content (header + data), not the file: tells a harmless duplicate from a conflict |
 | `source_file_path`, `blob_last_modified`                                                     | lineage and arrival time                                                                                        |
 | `bronze_run_id`, `bronze_ingested_at`                                                        | which run wrote it, when                                                                                        |
 
@@ -235,7 +237,7 @@ materials  files= 26 inserted= 23 duplicates= 1 quarantined= 2
 materials  files=  0 inserted=  0 duplicates= 0 quarantined= 0
 ```
 
-**Spark turning point 2 — `MERGE` is not enough on its own.** An insert-only `MERGE` has no opinion about two *source *rows with the same id inside one batch: both are "not matched", both get inserted. So the batch is deduplicated first, with a window and a content hash:
+**Spark turning point 2 — `MERGE` is not enough on its own.** An insert-only `MERGE` has no opinion about two *source* rows with the same id inside one batch: both are "not matched", both get inserted. So the batch is deduplicated first, with a window and a content hash:
 
 ```python
 first  = Window.partitionBy("event_id").orderBy("source_file_path")
@@ -285,7 +287,7 @@ The first design scanned "from the last processed folder". It looks right and fa
 ```
 
 In a real pipeline a measurable share of files lands in folders hours older than their arrival (retries, backlogs,
-delayed commits). A folder scan misses them **forever, with no error**. So Bronze keeps a **cursor on arrival time **(the file's last-modified timestamp) and re-reads a small skew window behind it. The test in the repo reproduces the miss and the fix:
+delayed commits). A folder scan misses them **forever, with no error**. So Bronze keeps a **cursor on arrival time** (the file's last-modified timestamp) and re-reads a small skew window behind it. The test in the repo reproduces the miss and the fix:
 
 ```python
 assert len(discover_new(root / "materials", cursor_us)) == 1       # arrival-time cursor sees it

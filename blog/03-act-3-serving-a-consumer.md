@@ -3,8 +3,7 @@
 **Part 3 of 5 · Act III: Serving a consumer · A Medallion architecture that survived go-live**
 *One consumer's rules as data, a payload in hashed blocks, a comparison against the last-emitted state, and delivery that reports its own failures — on Spark, Delta and a Fabric lakehouse.*
 
-> Fictional data throughout. Code: `github.com/<you>/medallion-eventflow-showcase` · tag `act-3-serving-a-consumer`.
-> **Status of this draft:** code and tests are in the repo; diagrams still to export.
+> Fictional data throughout. Code: `github.com/MushfiqRazib/medallion-eventflow-fabric-showcase` · tag `act-3-serving-a-consumer`.
 
 **The series:** 1 Foundations · 2 Modeling the truth · **3 Serving a consumer** · 4 Reliability and testing · 5 The pipeline chain.
 

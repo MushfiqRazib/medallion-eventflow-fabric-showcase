@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>LinkedIn: Medallion Architecture on Fabric, Part 2: Why a Null Is Not a Missing Field</title>
+<style>
+body{font:17px/1.65 -apple-system,'Helvetica Neue',Arial,sans-serif;color:#1d2226;max-width:760px;margin:0 auto;padding:24px}
+.meta{background:#f3f6f8;border:1px solid #d0d7de;border-radius:8px;padding:16px 20px;margin-bottom:28px;font-size:15px;line-height:1.5}
+.meta h2{margin:0 0 8px;font-size:17px} .meta input{width:100%;font:inherit;padding:6px 8px;box-sizing:border-box}
+button{font:inherit;font-weight:600;background:#0a66c2;color:#fff;border:0;border-radius:18px;padding:8px 18px;cursor:pointer;margin:8px 0}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:10px 0 0;padding:0;list-style:none}
+.gal li{background:#fff;border:1px solid #d0d7de;border-radius:6px;padding:8px;font-size:13px;word-break:break-word}
+.gal img{width:100%;border:1px solid #eee}
+article h2{font-size:26px;margin:1.6em 0 .4em} article h3{font-size:20px;margin:1.3em 0 .3em}
+article blockquote{border-left:4px solid #0a66c2;margin:1em 0;padding:.1em 1em;color:#444}
+article .ph{background:#fff4c2;border:1px dashed #b58900;padding:6px 10px;border-radius:4px}
+</style></head><body>
+<div class="meta">
+<h2>LinkedIn article: Part 2 of 5</h2>
+<p><b>1.</b> Paste this into the title field (75 of 100 characters):</p>
+<input id="t" readonly value="Medallion Architecture on Fabric, Part 2: Why a Null Is Not a Missing Field"> <button onclick="copyTitle()">Copy title</button>
+<p><b>2.</b> Click <b>Copy article body</b>, then paste into the LinkedIn editor.<br>
+<b>3.</b> Replace each yellow <b>[Image n]</b> marker with an upload of the file shown below (and paste the alt text).<br>
+<b>4.</b> Replace <b>[add the Medium link]</b> at the end. Publish on Medium first, LinkedIn a few days later.</p>
+<button id="b" onclick="copyBody()">Copy article body</button>
+<h2>Images to upload, in order (23)</h2>
+<ol class="gal">
+<li><img src="images/act02-table-01.png"><br><b>[Image 1]</b> act02-table-01.png<br><i>table</i><br>Alt: Table: It does, It never does</li>
+<li><img src="images/act02-code-01.png"><br><b>[Image 2]</b> act02-code-01.png<br><i>code (python, 14 lines)</i><br>Alt: Python code example: Architect&#x27;s decision: Silver is configuration, not code</li>
+<li><img src="images/act02-code-02.png"><br><b>[Image 3]</b> act02-code-02.png<br><i>code (python, 3 lines)</i><br>Alt: Python code example: Engineer&#x27;s technique 1: a presence signal from the raw JSON keys</li>
+<li><img src="images/act02-table-02.png"><br><b>[Image 4]</b> act02-table-02.png<br><i>table</i><br>Alt: Table: Event, What it carried, changedcolumns</li>
+<li><img src="images/act02-table-03.png"><br><b>[Image 5]</b> act02-table-03.png<br><i>table</i><br>Alt: Table: In the JSON, In the map, Consequence</li>
+<li><img src="images/act02-code-03.png"><br><b>[Image 6]</b> act02-code-03.png<br><i>code (python, 1 lines)</i><br>Alt: Python code example: Engineer&#x27;s technique 2: canonical keys at parse time</li>
+<li><img src="images/act02-code-04.png"><br><b>[Image 7]</b> act02-code-04.png<br><i>code (python, 8 lines)</i><br>Alt: Python code example: Engineer&#x27;s technique 3: children are the same trick, one level down</li>
+<li><img src="images/act02-code-05.png"><br><b>[Image 8]</b> act02-code-05.png<br><i>code (python, 3 lines)</i><br>Alt: Python code example: Engineer&#x27;s technique 4: commit-aware incremental reads (Delta Change Data Feed)</li>
+<li><img src="images/act02-table-04.png"><br><b>[Image 9]</b> act02-table-04.png<br><i>table</i><br>Alt: Table: Where, What lands there</li>
+<li><img src="images/act02-code-06.png"><br><b>[Image 10]</b> act02-code-06.png<br><i>code (python, 2 lines)</i><br>Alt: Python code example: In Fabric: four Silver notebooks, one Silver pipeline</li>
+<li><img src="images/act02-table-05.png"><br><b>[Image 11]</b> act02-table-05.png<br><i>table</i><br>Alt: Table: Design, What goes wrong</li>
+<li><img src="images/act02-code-07.png"><br><b>[Image 12]</b> act02-code-07.png<br><i>code (python, 8 lines)</i><br>Alt: Python code example: Engineer&#x27;s technique: presence-aware forward-fill with a window</li>
+<li><img src="images/act02-table-06.png"><br><b>[Image 13]</b> act02-table-06.png<br><i>table</i><br>Alt: Table: Event says, Boxed value, last(ignorenulls)</li>
+<li><img src="images/act02-table-07.png"><br><b>[Image 14]</b> act02-table-07.png<br><i>table</i><br>Alt: Table: After event, name, buildinggroupcode, channel 00 plant</li>
+<li><img src="images/act02-code-08.png"><br><b>[Image 15]</b> act02-code-08.png<br><i>code (python, 6 lines)</i><br>Alt: Python code example: Incremental, but not by timestamp</li>
+<li><img src="images/act02-code-09.png"><br><b>[Image 16]</b> act02-code-09.png<br><i>code (text, 2 lines)</i><br>Alt: Text code example: Incremental, but not by timestamp</li>
+<li><img src="images/act02-code-10.png"><br><b>[Image 17]</b> act02-code-10.png<br><i>code (python, 2 lines)</i><br>Alt: Python code example: Architect&#x27;s decision: eventual consistency, made visible</li>
+<li><img src="images/act02-code-11.png"><br><b>[Image 18]</b> act02-code-11.png<br><i>code (python, 2 lines)</i><br>Alt: Python code example: Architect&#x27;s decision: eventual consistency, made visible</li>
+<li><img src="images/act02-code-12.png"><br><b>[Image 19]</b> act02-code-12.png<br><i>code (python, 6 lines)</i><br>Alt: Python code example: The unresolved-link ledger, in one MERGE</li>
+<li><img src="images/act02-code-13.png"><br><b>[Image 20]</b> act02-code-13.png<br><i>code (python, 3 lines)</i><br>Alt: Python code example: Translations are governed data, not code</li>
+<li><img src="images/act02-code-14.png"><br><b>[Image 21]</b> act02-code-14.png<br><i>code (python, 5 lines)</i><br>Alt: Python code example: Translations are governed data, not code</li>
+<li><img src="images/act02-code-15.png"><br><b>[Image 22]</b> act02-code-15.png<br><i>code (python, 7 lines)</i><br>Alt: Python code example: The performance turning point: build the lookups once</li>
+<li><img src="images/act02-code-16.png"><br><b>[Image 23]</b> act02-code-16.png<br><i>code (python, 3 lines)</i><br>Alt: Python code example: Hierarchy names are joined by prefix</li>
+</ol>
+</div>
+<article id="body">
+<p><strong>Part 2 of 5 · Act II: Modeling the truth · A Medallion architecture that survived go-live</strong></p>
+<p><em>Silver that remembers what each event carried, Generic Gold that accumulates sparse deltas, and joining four topics that never arrive together.</em></p>
+<blockquote>
+<p>Fictional data throughout. Code: <a href="https://github.com/MushfiqRazib/medallion-eventflow-fabric-showcase">github.com/MushfiqRazib/medallion-eventflow-fabric-showcase</a> · tag <code>act-2-modeling-the-truth</code>.</p>
+</blockquote>
+<p><strong>The series:</strong> 1 Foundations · <strong>2 Modeling the truth</strong> · 3 Serving a consumer · 4 Reliability and testing · 5 The pipeline chain.</p>
+<h2>Where Part 1 left us</h2>
+<p>Bronze holds every event exactly as it arrived: immutable, idempotent, with nothing lost silently. The hard part starts
+now. The events are <strong>sparse deltas</strong>, and a pipeline that treats them as table rows destroys data without an error.
+Act II turns the log into a model you can trust, in three steps:</p>
+<ol>
+<li><strong>Silver</strong> — type each event and record <em>which fields it carried</em>.</li>
+<li><strong>Generic Gold</strong> — accumulate events into the complete current state per business key.</li>
+<li><strong>Assembly</strong> — join materials, products, hierarchy and translations that never arrive in order.</li>
+</ol>
+<h2>1. Silver: typed, event-grained — and honest about what each event said</h2>
+<h3>What Silver is for (and what it must not do)</h3>
+<p>Silver turns the raw JSON of each Bronze row into <strong>typed columns, one row per event</strong>. It does <strong>not</strong> merge events;
+merging is Gold's job, and mixing the two is how history gets lost. Silver's contract:</p>
+<p class="ph"><strong>[Image 1]</strong></p>
+<h3>Architect's decision: Silver is configuration, not code</h3>
+<p>Four topics, one engine. What differs per topic is a small <strong>spec</strong>:</p>
+<p class="ph"><strong>[Image 2]</strong></p>
+<p>Adding a field to a topic is <strong>one line</strong>. Nobody copies a parsing function, so nobody forgets to apply a fix in the
+third copy. (The same idea scaled to four topics, each with child tables for units, channels or translations.)</p>
+<h3>Engineer's technique 1: a presence signal from the raw JSON keys</h3>
+<p>Back to our plasterboard, event 3: <code>"buildingGroup": null</code>. After parsing, "the field was not in the event" and "the
+field was sent as null" look the same — a NULL column — yet they mean <em>keep the old value</em> and <em>clear it</em>.</p>
+<p>The fix is to ask the <strong>JSON keys</strong>, not the values. Parsing the event's <code>data</code> as <code>map&lt;string,string&gt;</code> keeps a key
+with a null value, so a presence check is exact:</p>
+<p class="ph"><strong>[Image 3]</strong></p>
+<p>Every Silver row gets <code>changed_columns</code>. For the three events of M0000100:</p>
+<p class="ph"><strong>[Image 4]</strong></p>
+<p>Event 2 and event 3 both leave header values NULL, but only event 3 <em>means</em> it. Part 2's Gold layer relies on exactly
+this column. (ADR-0004.)</p>
+<p><strong>Spark turning point — ask Spark what JSON actually does.</strong> Before trusting <code>map&lt;string,string&gt;</code>, we ran a 10-line
+experiment on a nasty payload. What matters:</p>
+<p class="ph"><strong>[Image 5]</strong></p>
+<p>That table is why one generic engine can parse every topic without a typed schema per topic.</p>
+<h3>Engineer's technique 2: canonical keys at parse time</h3>
+<p>The full load sends a channel id as the JSON <strong>integer</strong> <code>0</code>; deltas send the string <code>"00"</code>. Left alone, Gold would hold
+two rows for one channel and send the wrong sales organisations downstream. Silver normalises the id <strong>once, where it is
+parsed</strong>:</p>
+<p class="ph"><strong>[Image 6]</strong></p>
+<p>A test feeds both forms and asserts a single canonical value. Rule of thumb: <em>normalise keys at the first typed layer,
+never in a consumer.</em></p>
+<h3>Engineer's technique 3: children are the same trick, one level down</h3>
+<p>A material carries arrays — distribution channels, units of measure. Each element is again a <code>map&lt;string,string&gt;</code>, so the
+spec-driven value builder and the presence signal work unchanged:</p>
+<p class="ph"><strong>[Image 7]</strong></p>
+<p>A channel delta that carries only a plant id gets <code>changed_columns = [sales_org, channel_id, delivering_plant_id]</code> — the
+channel's <code>onlineMarketable</code> is <em>omitted</em>, not cleared. Gold will rely on that.</p>
+<h3>Engineer's technique 4: commit-aware incremental reads (Delta Change Data Feed)</h3>
+<p>How does Silver know what is new in Bronze? The tempting answer is <code>event_ts &gt; last_ts</code>, and it is wrong: a file whose
+event time is 09:05 can reach Bronze at 13:05 and the filter has long moved past it.</p>
+<p>Silver instead stores the <strong>last Bronze table version</strong> it processed (per topic: each topic has its own Bronze table) and reads exactly the inserts committed after it:</p>
+<p class="ph"><strong>[Image 8]</strong></p>
+<ul>
+<li><strong>Completeness is structural</strong>: every committed insert is read once, whatever its event time.</li>
+<li><strong>Pinned end version</strong>: one run sees one consistent snapshot.</li>
+<li><strong>Checkpoint after the write</strong>: a crash repeats the window, and idempotent writes (insert-if-absent <code>MERGE</code> on
+  <code>event_id</code>) make the repeat harmless. Delete the checkpoint and you have a replay.</li>
+</ul>
+<p><em>Do not confuse this with storage-level change feeds: this is Delta's own table versioning.</em> (ADR-0003.)</p>
+<h3>Rejects, not exceptions</h3>
+<p>A valid envelope whose <code>data</code> has no business key is a <strong>business</strong> problem, not a transport problem. Bronze keeps it;
+Silver writes it to <code>silver_rejects</code> with <code>MISSING_BUSINESS_KEY</code> and carries on with the rest of the batch. Three tiers,
+so nothing is lost and nothing masks anything else:</p>
+<p class="ph"><strong>[Image 9]</strong></p>
+<h3>In Fabric: four Silver notebooks, one Silver pipeline</h3>
+<p>Silver runs as <code>nb_silver_materials</code>, <code>nb_silver_products</code>, <code>nb_silver_hierarchy</code> and <code>nb_silver_content</code>, chained by the
+<code>pl_silver</code> pipeline. Each notebook is the same few lines with a different <code>TOPIC</code> parameter:</p>
+<p class="ph"><strong>[Image 10]</strong></p>
+<p>Three Fabric details are worth knowing:</p>
+<ul>
+<li><strong>Change Data Feed must exist when the table is created.</strong> The session sets the Delta default
+  (<code>spark.databricks.delta.properties.defaults.enableChangeDataFeed</code>) before the first write, so every new Bronze and Silver table
+  can be read by commit. (Turning it on later only helps commits made after that.)</li>
+<li><strong>Sequential notebooks can share one Spark session.</strong> All notebook activities carry the same <em>session tag</em>
+  (<code>eventflow-hourly</code>) and use the same Environment, so the second and later notebooks skip Spark start-up. Parallel branches
+  beyond the high-concurrency limit queue instead.</li>
+<li><strong>A <code>*_control</code> table is the association between layers.</strong> <code>silver_control</code> holds one row per topic: the Bronze version
+  Silver last finished. It is also what the due check compares against (Part 5).</li>
+</ul>
+<h3>Trade-offs we accepted in Silver</h3>
+<ul>
+<li><strong>Presence is per top-level key.</strong> A nested object is replaced as a unit, which matches how this source behaves but
+  would be wrong for a source that sends partial objects.</li>
+<li><strong>An empty child array equals an omitted one.</strong> We cannot express "clear all channels".</li>
+<li><strong>Coupled to Delta.</strong> Change Data Feed and versions are a Delta feature; the checkpoint also forces you to keep
+  enough table history (<code>VACUUM</code> retention) for it.</li>
+</ul>
+<h2>2. Generic Gold: the current state is a fold of history</h2>
+<h3>The question Gold answers</h3>
+<p><em>"What do we know about this entity right now?"</em> With sparse deltas the answer is never "the latest row". It is, <strong>per
+attribute, the value of the latest event that actually carried it.</strong> Silver already tells us which events carried
+what (<code>changed_columns</code>), so Gold's job is a clean piece of arithmetic.</p>
+<h3>Three designs, one winner</h3>
+<p class="ph"><strong>[Image 11]</strong></p>
+<p>We started with the second design in the real project and moved to the third after two bugs: a batch containing three
+events for one key kept only the last event's fields, and late events needed per-attribute ordering we did not have.
+(ADR-0005 in the repo.)</p>
+<h3>Architect's decision: Gold is a pure function of history</h3>
+<p>For every key that has <strong>new</strong> Silver rows, Gold re-reads that key's <strong>entire</strong> Silver history, folds it, and replaces
+the Gold row. The consequence is the property worth designing for:</p>
+<blockquote>
+<p>The result depends only on the events, never on the order they arrived in, on batch boundaries, or on how many times
+the job ran.</p>
+</blockquote>
+<p>A test proves it: the same events delivered in one batch and in two batches <strong>newest-first</strong> produce identical Gold tables.</p>
+<p><strong>The order key has a second job at go-live.</strong> The fold orders each key's history by <code>sequence_number</code> first. A one-off bulk baseline (Part 5) is stamped with sequence number <code>0</code>, so it sorts
+<em>before</em> every live event. The baseline therefore fills fields no live event ever sent, and can never overwrite something a live event said later, even when the baseline files arrive last.
+<code>tests/test_fullload.py</code> shows exactly that: a seed arrives after two live updates and the live name still wins, while a field only the seed knew (a building group) is still filled.</p>
+<h3>Engineer's technique: presence-aware forward-fill with a window</h3>
+<p>For each attribute, carry forward the value of the last event whose <code>changed_columns</code> contains it:</p>
+<p class="ph"><strong>[Image 12]</strong></p>
+<p>The detail that makes it correct is the <strong>struct box</strong>. Plain <code>F.last(col, ignorenulls=True)</code> skips every null, so an
+explicit <code>"buildingGroup": null</code> would be <em>ignored</em> and the old value would live on. Wrapping the value in a struct means:</p>
+<p class="ph"><strong>[Image 13]</strong></p>
+<p>Then one <code>row_number()</code> over the newest-first window keeps a single row per key.</p>
+<h3>The story, event by event</h3>
+<p class="ph"><strong>[Image 14]</strong></p>
+<p>"Latest event wins" after event 3 leaves <code>{materialNumber, buildingGroup: null}</code>. The test suite asserts both results
+side by side.</p>
+<p>Children work the same way, keyed by parent plus child key: the full load's channel row (<code>onlineMarketable: true</code>,
+plant <code>PL01</code>) and a later delta row (plant <code>PL02</code> only) fold into <strong>one</strong> channel row with both facts — possible only
+because Silver already gave <code>0</code> and <code>"00"</code> the same key.</p>
+<h3>Incremental, but not by timestamp</h3>
+<p>Gold finds the touched keys the same way Silver finds new Bronze rows: it stores the last <strong>Silver table version</strong> it
+processed and reads the inserts committed since (Change Data Feed), pinned to a version so the history read sees the
+same snapshot. Delete the checkpoint and the whole table is rebuilt to the identical result.</p>
+<p>The whole run is five lines of Spark:</p>
+<p class="ph"><strong>[Image 15]</strong></p>
+<p>Two details earn their keep. The <strong>broadcast join</strong> against the (small) set of touched keys prunes the history read to
+exactly those keys. And <strong>pinning the Silver version</strong> means the history we fold cannot grow halfway through the run.</p>
+<p>On the demo data one run folds <strong>22 Silver material events into 12 Gold rows</strong>; the second run reads nothing:</p>
+<p class="ph"><strong>[Image 16]</strong></p>
+<h3>In Fabric: Generic Gold and assembly notebooks</h3>
+<p><code>nb_generic_gold_&lt;topic&gt;</code> ×4 (pipeline <code>pl_generic_gold</code>) call <code>engine.run(spark, LAKE, topics=(TOPIC,))</code>; each Silver table has a
+Gold twin (<code>silver_materials</code> → <code>gold_materials</code>, children likewise) and <code>gold_control</code> remembers the Silver version per
+entity. <code>nb_assembly</code> (pipeline <code>pl_assembly</code>) then writes <code>assembled_materials</code> and the <code>gold_unresolved_links</code> ledger.
+Because the layers are linked by table versions, the pipeline never passes data between notebooks — only parameters in,
+a small JSON summary out (<code>notebook.exit</code>), and every notebook can be re-run alone.</p>
+<h3>Trade-offs we accepted in Gold</h3>
+<ul>
+<li><strong>Work grows with the history of touched keys</strong>, not only with the new rows. Fine for tens of events per key; a key
+  with thousands needs snapshot-plus-tail.</li>
+<li><strong>No deletes.</strong> Omitting something never removes it.</li>
+<li><strong>Correctness leans on Silver's presence signal.</strong> Rows without it fall back to "non-null counts as present".</li>
+</ul>
+<h2>3. Assembly: joining topics that never arrive together</h2>
+<h3>The problem</h3>
+<p>Materials, products, hierarchy and translations come from four topics with <strong>no shared transaction</strong>. A material can
+arrive hours before the product it points to. We have two ways to be wrong: pretend the join always succeeds (silent
+<code>NULL</code>s), or fail the run (one late product blocks everything).</p>
+<h3>Architect's decision: eventual consistency, made visible</h3>
+<p>Join on <strong>business keys only</strong> against whatever Generic Gold holds <em>right now</em>, and write every link that does not resolve
+into a ledger. Nothing is guessed, nothing blocks, and the next run resolves it automatically.</p>
+<p class="ph"><strong>[Image 17]</strong></p>
+<p>Children (channels, units) become <strong>sorted arrays</strong> of structs, so the output is repeatable run to run:</p>
+<p class="ph"><strong>[Image 18]</strong></p>
+<p><code>collect_list</code> has no ordering guarantee; putting the key columns first in the struct makes <code>sort_array</code> order by them.</p>
+<h3>The unresolved-link ledger, in one <code>MERGE</code></h3>
+<p class="ph"><strong>[Image 19]</strong></p>
+<p>Three behaviours from one statement: a link seen now is <strong>opened or re-opened</strong>; a link seen before and <strong>not</strong> in the
+current set (<code>NOT MATCHED BY SOURCE</code>) is <strong>closed</strong> with a timestamp; nothing is ever deleted. The test walks it:
+material <code>M0000106</code> arrives pointing at product <code>P-10099</code> → one open link; the product arrives four hours later → the link
+closes and the assembled row now carries the product and its hierarchy.</p>
+<h3>Translations are governed data, not code</h3>
+<p>Language rules change for business reasons, so they live in <strong>versioned reference tables</strong>, loaded idempotently from CSV
+and selected by name: <code>mapping_version</code>, <code>is_active</code>, never edited in place. The rules themselves, each a few lines of Spark:</p>
+<p><strong>1. Canonical locale, one winner, unknown languages dropped.</strong> Two SAP codes can map to one locale (<code>EN</code> and <code>GB</code> both
+become <code>eng_GLO</code>), and a code with no mapping must not leak downstream:</p>
+<p class="ph"><strong>[Image 20]</strong></p>
+<p><strong>2. Broadcast root to dialect — explicit always wins.</strong> <code>deu_DEU</code> is copied to <code>deu_AUT</code> and <code>deu_CHE</code>, unless the source
+sent <code>deu_AUT</code> itself. A priority column and one window settle every conflict:</p>
+<p class="ph"><strong>[Image 21]</strong></p>
+<p><strong>3. Not everything is broadcast.</strong> Material names are; product and hierarchy names are <strong>not</strong>, and only <code>eng_GLO</code> and
+<code>deu_DEU</code> pass. The source sends those two and nothing else, so a broadcast would invent values it never sent. Showing it on
+the demo data: the product name arrives in EN, DE and FR; the output keeps EN and DE.</p>
+<h3>The performance turning point: build the lookups once</h3>
+<p>The first implementation called a <code>content_lookup(type)</code> function for every join. Each call re-read the content tables
+and the reference tables — dozens of Delta scans for one assembly. The fix is to resolve <em>all</em> content types in one pass,
+cache the result, and let every join filter it:</p>
+<p class="ph"><strong>[Image 22]</strong></p>
+<p>Two small but real lessons: the <code>noop</code> format forces evaluation <strong>without writing anything</strong>, which is the cheapest way to
+fill a cache; and the cache must live until the <em>write</em> has run, because a Spark plan is lazy — unpersisting it inside the
+function that builds the plan frees it before it is ever used.</p>
+<h3>Hierarchy names are joined by prefix</h3>
+<p>Hierarchy content is keyed by a <em>prefix</em> of the product's hierarchy id: <code>H01</code>, <code>H01-20</code>, <code>H01-20-300</code> are the type,
+family and group names. No hierarchy-table join is needed:</p>
+<p class="ph"><strong>[Image 23]</strong></p>
+<h3>One evaluation, one write</h3>
+<p>The assembled table is rebuilt in full every run — one plan, one <code>overwrite</code>. It is small compared with the history it
+summarises, and a full rebuild makes the table a pure function of Gold: no drift to repair.</p>
+<h3>Trade-offs we accepted in assembly</h3>
+<ul>
+<li><strong>A full rebuild every run.</strong> Simple and always right; it stops being free when the material count is in the millions.</li>
+<li><strong>Eventual consistency is visible, not solved.</strong> A material with an unresolved product is emitted without it until the
+  product arrives (the next layer decides whether that is sendable).</li>
+<li><strong>Reference data is a dependency.</strong> A missing mapping version means no translations, so the run should fail loudly
+  rather than assemble empty names.</li>
+</ul>
+<h2>See it work</h2>
+<ul>
+<li><code>git checkout act-2-modeling-the-truth</code></li>
+<li><code>make setup &amp;&amp; make demo</code> — the hourly chain (Bronze, due check, Silver, Gold, assembly), twice</li>
+<li><code>make replica</code> — the UAT-shaped dummy dataset: 20 materials, 10 products, 10 hierarchies</li>
+</ul>
+<p>The replica run ends with <code>assembly materials=20 open_unresolved_links=1</code>: one product points at a hierarchy that never
+arrives, so its material stays in the ledger — visible, not hidden. (A second product arrives hours after its material and
+resolves on a later hour; <code>tests/test_replica.py</code> asserts both.)</p>
+<p>In Fabric the layers of this article are <code>nb_silver_*</code>, <code>nb_generic_gold_*</code> and <code>nb_assembly</code>, orchestrated by <code>pl_silver</code>,
+<code>pl_generic_gold</code> and <code>pl_assembly</code> (<code>fabric/pipelines/</code>).</p>
+<h2>Next</h2>
+<p><strong>Part 3 — Serving a consumer.</strong> The data product: business rules as code with a rule catalogue, and how to send only
+what changed by diffing against what the consumer already has.</p>
+<p><em>Originally published on Medium: [add the Medium link]</em></p>
+</article>
+<script>
+function copyTitle(){var e=document.getElementById('t');e.select();document.execCommand('copy');}
+function copyBody(){var r=document.createRange();r.selectNodeContents(document.getElementById('body'));var s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');s.removeAllRanges();document.getElementById('b').textContent='Copied';}
+</script></body></html>
